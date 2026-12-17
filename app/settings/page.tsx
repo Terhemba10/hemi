@@ -1,7 +1,7 @@
 import SettingsForm from "@/components/SettingsForm";
 import ThemeToggle from "@/components/ThemeToggle";
 import { PageHeader } from "@/components/ui";
-import { MODEL } from "@/lib/model";
+import { PROVIDER_LABEL, configuredProviders, modelsFor, type ProviderId } from "@/lib/providers";
 import { dataSourceLabel } from "@/lib/data";
 import { hasApiKey } from "@/lib/pipeline";
 import { getSettings } from "@/lib/store";
@@ -18,9 +18,15 @@ export default function SettingsPage() {
         <section className="card p-5 sm:p-6"><h2 className="mb-4 text-lg font-extrabold">Your details</h2><SettingsForm initial={getSettings()} /></section>
         <div className="flex flex-col gap-6">
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-3 text-lg font-extrabold">AI mode</h2>
-            <p className="text-[15px]">{live ? <><b className="text-emerald-700 dark:text-emerald-300">Live.</b> An API key was found on the server. Model: <code className="font-mono text-sm">{MODEL}</code>.</> : <><b>Demo mode.</b> No <code className="font-mono text-sm">ANTHROPIC_API_KEY</code> in <code className="font-mono text-sm">.env.local</code>, so saved sample results are shown.</>}</p>
-            <p className="mt-2 text-sm text-muted">The key is only ever read on the server and is never shown or sent to the browser. Data source: {dataSourceLabel()}.</p>
+            <h2 className="mb-3 text-lg font-extrabold">AI providers</h2>
+            <p className="text-[15px]">{live ? <><b className="text-emerald-700 dark:text-emerald-300">Live.</b> Tried in this order; the next one is used only if the one before fails.</> : <><b>Demo mode.</b> No provider key is set, so saved sample results are shown.</>}</p>
+            <ul className="mt-3 divide-y divide-line rounded-xl border border-line text-sm">
+              {(["gemini", "groq", "claude"] as ProviderId[]).map((p) => {
+                const pos = configuredProviders().indexOf(p);
+                return <li key={p} className="flex flex-wrap items-center gap-2 px-3 py-2"><b className="w-16">{PROVIDER_LABEL[p]}</b><code className="font-mono text-xs">{modelsFor(p).join(" → ")}</code><span className={`ml-auto text-xs font-semibold ${pos >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-muted"}`}>{pos >= 0 ? `on · #${pos + 1}` : "no key set"}</span></li>;
+              })}
+            </ul>
+            <p className="mt-3 text-sm text-muted">Keys live in <code className="font-mono">.env.local</code> and are only read on the server. They are never shown or sent to the browser. Data source: {dataSourceLabel()}.</p>
           </section>
           <section className="card p-5 sm:p-6">
             <h2 className="mb-3 text-lg font-extrabold">Appearance</h2>

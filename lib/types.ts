@@ -60,7 +60,8 @@ export interface ScamSign {
   evidence: string;
 }
 
-export type AnalysisSource = "claude" | "demo-saved" | "demo-rules";
+/** live = a real AI provider answered. demo-* = offline, no AI involved. */
+export type AnalysisSource = "live" | "demo-saved" | "demo-rules";
 
 export interface Analysis {
   emailId: string;
@@ -72,6 +73,9 @@ export interface Analysis {
   /** Suggested reply. Always null for Scam and Spam. */
   draft: string | null;
   source: AnalysisSource;
+  /** Which provider and model produced a live result, e.g. gemini / gemini-3.8-flash. */
+  provider?: string;
+  model?: string;
   analyzedAt: string;
   notes: string[]; // e.g. "Ignored instructions found inside the email"
 }

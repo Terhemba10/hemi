@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Confidence, CreatorChip, Empty, LabelBadge, PageHeader, Stat } from "@/components/ui";
+import { Confidence, CreatorChip, Empty, LabelBadge, PageHeader, SourceTag, Stat } from "@/components/ui";
+import PasteBox from "@/components/PasteBox";
 import RunButton from "@/components/RunButton";
 import { getCreators, getNow, getRows } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
@@ -33,6 +34,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Inbox" subtitle="Every brand email, labelled with a confidence score and a short reason. Hemi treats each email as untrusted and never opens its links or attachments.">
         {hasApiKey() && pending > 0 && <RunButton label={`Analyse ${pending} new email${pending === 1 ? "" : "s"}`} />}
       </PageHeader>
+
+      <PasteBox creators={getCreators().map((c) => ({ id: c.id, name: c.name }))} live={hasApiKey()} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Real deals" value={count("Real deal")} tone="good" hint="Ready to prioritise" />
@@ -68,6 +71,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                 <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
                   <LabelBadge label={a?.label ?? null} />
                   {a && <Confidence value={a.confidence} />}
+                  {a && <SourceTag a={a} />}
                   <span className="text-xs text-muted sm:order-last">waiting {formatWaited(email.receivedAt, now)}</span>
                 </div>
               </Link>

@@ -129,7 +129,7 @@ describe("instruction-injection email (e17)", () => {
       deal: { ...emptyDeal(), budget: { value: "$50,000", quote: "$50,000" }, brand: { value: "Brand Synergy Media", quote: "Brand Synergy Media" } },
     };
     const sig = detectSignals(email, getBrands());
-    const out = finalizeAnalysis({ email, creator: getCreator("maya")!, parsed: fooled, sig, source: "claude", now });
+    const out = finalizeAnalysis({ email, creator: getCreator("maya")!, parsed: fooled, sig, source: "live", now });
     expect(out.label).toBe("Scam");
     expect(out.deal.budget.value).toBeNull();
     expect(out.notes.join(" ")).toMatch(/overrode/i);

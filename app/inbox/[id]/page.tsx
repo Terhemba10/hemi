@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DraftEditor from "@/components/DraftEditor";
 import RunButton from "@/components/RunButton";
-import { Avatar, Confidence, LabelBadge, SeverityTag } from "@/components/ui";
+import { Avatar, Confidence, LabelBadge, SeverityTag, SourceTag } from "@/components/ui";
 import { getNow, getRows } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
 import { hasApiKey } from "@/lib/pipeline";
@@ -58,14 +58,14 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
               <div className="flex flex-col items-start gap-3">
                 <LabelBadge label={null} big />
                 <p className="text-muted">Hemi has not looked at this email yet.</p>
-                {hasApiKey() && <RunButton emailId={email.id} label="Analyse with Claude" />}
+                {hasApiKey() && <RunButton emailId={email.id} label="Analyse with AI" />}
               </div>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-3">
                   <LabelBadge label={a.label} big />
                   <Confidence value={a.confidence} />
-                  <span className="ml-auto text-xs text-muted">{a.source === "claude" ? "Claude" : a.source === "demo-saved" ? "Saved demo result" : "Offline rules"}</span>
+                  <span className="ml-auto"><SourceTag a={a} /></span>
                 </div>
                 <p className="mt-3 text-[15px] leading-relaxed">{a.reason}</p>
                 {a.notes.map((n) => (

@@ -83,3 +83,15 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="card p-10 text-center text-muted">{children}</div>;
 }
+
+const PROVIDER_NAMES: Record<string, string> = { gemini: "Gemini", groq: "Groq", claude: "Claude" };
+/** Says which provider and model produced a result (or that no AI was involved). */
+export function SourceTag({ a }: { a: { source: string; provider?: string; model?: string } }) {
+  const live = a.source === "live";
+  const text = live ? `${PROVIDER_NAMES[a.provider ?? ""] ?? a.provider} · ${a.model}` : a.source === "demo-saved" ? "Saved demo result · no AI" : "Offline rules · no AI";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold ${live ? "bg-brand/10 text-brand-dark dark:bg-brand/25 dark:text-white" : "bg-sunken text-muted"}`} title="Which AI produced this result">
+      <span aria-hidden>{live ? "✦" : "○"}</span>{text}
+    </span>
+  );
+}
