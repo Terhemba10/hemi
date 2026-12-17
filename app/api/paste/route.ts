@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getBrands, getCreator, getNow } from "@/lib/data";
-import { analyzeLive, analyzeOffline, hasApiKey } from "@/lib/pipeline";
+import { analyzeLive, hasApiKey } from "@/lib/pipeline";
 import { getLiveAnalyses, getSettings, saveLiveAnalysis, savePasted } from "@/lib/store";
 import type { Email } from "@/lib/types";
 
@@ -24,13 +24,14 @@ export async function POST(req: Request) {
     replyTo: clip(b?.replyTo, 200) || null,
     subject: clip(b?.subject, 200) || "(no subject)",
     receivedAt: new Date().toISOString(),
+    pasted: true,
     attachments: clip(b?.attachments, 500).split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10),
     body,
   };
   savePasted(email);
 
   if (!hasApiKey()) {
-    analyzeOffline(email, creator, getBrands(), getSettings(), getNow()); // demo mode computes on the fly; nothing to cache
+    // Demo mode: the email is saved and shown, but not judged. No draft is made.
     return NextResponse.json({ id: email.id, mode: "demo" });
   }
   if (getLiveAnalyses()[email.id]) return NextResponse.json({ id: email.id, mode: "cached" });

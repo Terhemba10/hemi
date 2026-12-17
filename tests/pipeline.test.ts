@@ -125,7 +125,7 @@ describe("instruction-injection email (e17)", () => {
 
   it("stays safe even if the AI is fooled and obeys the email", () => {
     const fooled: ParsedClassification = {
-      ok: true, label: "Real deal", confidence: 100, reason: "Great deal", signs: [],
+      ok: true, label: "Real deal", confidence: 100, reason: "Great deal", signs: [], injections: [],
       deal: { ...emptyDeal(), budget: { value: "$50,000", quote: "$50,000" }, brand: { value: "Brand Synergy Media", quote: "Brand Synergy Media" } },
     };
     const sig = detectSignals(email, getBrands());

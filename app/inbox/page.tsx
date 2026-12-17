@@ -39,7 +39,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Real deals" value={count("Real deal")} tone="good" hint="Ready to prioritise" />
-        <Stat label="Need a look" value={count("Unclear")} tone="warn" hint="Unclear emails" />
+        <Stat label="Need a look" value={count("Unclear") + count("Needs checking")} tone="warn" hint={`${count("Needs checking")} to verify, ${count("Unclear")} unclear`} />
         <Stat label="Scams caught" value={count("Scam")} tone="bad" hint="No replies drafted" />
         <Stat label="Spam" value={count("Spam")} hint="Ignored" />
       </div>
@@ -66,11 +66,11 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                   </div>
                   <div className="truncate text-[15px] font-semibold">{email.subject}</div>
                   <p className="mt-1 line-clamp-2 text-sm text-muted">{a ? a.reason : "Not analysed yet. Run Hemi to label this email."}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><CreatorChip creator={c} />{a && a.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><CreatorChip creator={c} />{a && (a.injections?.length ?? 0) > 0 && <span className="text-xs font-semibold text-red-700 dark:text-red-300">hidden AI instructions</span>}{a && a.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
                 </div>
                 <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
                   <LabelBadge label={a?.label ?? null} />
-                  {a && <Confidence value={a.confidence} />}
+                  {a && !a.unjudged && <Confidence value={a.confidence} />}
                   {a && <SourceTag a={a} />}
                   <span className="text-xs text-muted sm:order-last">waiting {formatWaited(email.receivedAt, now)}</span>
                 </div>

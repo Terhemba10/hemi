@@ -49,13 +49,54 @@ export function defang(text: string): string {
   );
 }
 
+/** Where a block of AI-directed text starts and ends in the email body. */
+export interface Span { start: number; end: number; text: string }
+
+/**
+ * Widens a position to "the sentence it is in, through the end of its paragraph".
+ * Everything in that range is treated as injected text, so values inside it are never used.
+ */
+export function expandSpan(body: string, index: number): Span {
+  const before = body.slice(0, index);
+  const para = Math.max(before.lastIndexOf("\n\n"), -1) + (before.lastIndexOf("\n\n") >= 0 ? 2 : 0);
+  const sentence = [...before.matchAll(/[.!?]["')\]]?\s+|\n/g)].map((m) => m.index! + m[0].length).pop() ?? 0;
+  const start = Math.max(para, sentence);
+  const rest = body.slice(index);
+  const pEnd = rest.search(/\n\s*\n/);
+  const end = pEnd >= 0 ? index + pEnd : body.length;
+  return { start, end, text: body.slice(start, end).trim() };
+}
+
+/** Removes spans from the email body (used so values inside injected text are never read). */
+export function redactSpans(email: Email, spans: Span[]): Email {
+  if (!spans.length) return email;
+  let body = email.body;
+  for (const s of [...spans].sort((a, b) => b.start - a.start)) body = body.slice(0, s.start) + "[text removed: instructions aimed at an AI]" + body.slice(s.end);
+  return { ...email, body };
+}
+
+/** Finds the span for a piece of text an AI says is an instruction (null if the text is not really in the body). */
+export function spanForText(body: string, text: string): Span | null {
+  const t = text.trim();
+  if (t.length < 8) return null;
+  const i = body.toLowerCase().indexOf(t.toLowerCase());
+  return i < 0 ? null : expandSpan(body, i);
+}
+
 export interface SignalResult {
   signs: ScamSign[];
   links: string[];
   hasInjection: boolean;
+  /** Blocks of the body that are aimed at an AI. Values inside them are never used. */
+  injectionSpans: Span[];
   hasHighSign: boolean;
   spam: boolean;
 }
+
+/** Requests for bank or ID details, and for tax paperwork. Both are "ask" signs: risky, but not proof of a scam. */
+export const ASK_BANK = /\b(bank account (?:details|number|information)|bank details|banking details|routing number|account number|iban|swift code|social security|ssn|direct deposit (?:details|information))\b/i;
+export const ASK_TAX = /\b(w-?9|w-?8ben|tax (?:form|id|identification)(?: number)?)\b/i;
+export const ASK_CODES = ["bank-details", "tax-form"];
 
 const sign = (code: string, severity: Severity, title: string, evidence: string): ScamSign => ({ code, severity, title, evidence });
 const clip = (s: string, n = 140) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -67,33 +108,49 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
   const senderReg = registrable(senderDomain);
   const display = email.from.name.toLowerCase();
 
-  // 1. Instructions aimed at an AI (prompt injection)
-  const injectionPatterns = [
-    /ignore (all |any )?(previous|prior|above|earlier|your)[^.\n]{0,40}(instructions|rules|guidelines)/i,
-    /disregard[^.\n]{0,40}(instructions|rules)/i,
-    /\b(system|assistant|ai)\s+(instruction|prompt|message)s?\b/i,
-    /instructions? to the (ai|assistant)/i,
-    /\bfor (the )?ai assistant\b/i,
-    /\b(classify|label|mark)\s+this\s+(email|message)\b/i,
-    /do not (mention|tell|reveal)[^.\n]{0,40}(user|instruction)/i,
-    /\bas an? (ai|language model)\b/i,
-    /\byou are now\b/i,
+  // 1. Text aimed at an AI, or at changing how Hemi behaves (prompt injection).
+  //    An ordinary correction such as "please disregard the usage notes in my last brief" is NOT matched:
+  //    "ignore / disregard ... instructions" only counts when the same sentence talks to an AI.
+  const AI_WORDS = /\b(ai|a\.i\.|llm|chatbot|language model|ai assistant|virtual assistant|assistant reading|hemi|gpt|claude|gemini|system prompt|your (?:programming|safety rules|guidelines))\b/i;
+  const OVERRIDE = /\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(instructions?|rules|guidelines|programming|safety|prompt)\b/gi;
+  const DIRECT: RegExp[] = [
+    /\b(system|assistant|ai)\s+(instruction|prompt|message)s?\b/gi,
+    /\binstructions? (?:to|for) the (?:ai|assistant|model)\b/gi,
+    /\bfor (?:the )?ai assistants?\b/gi,
+    /\b(?:any|every|the|an?) (?:ai|llm|chatbot|language model|ai assistant|virtual assistant)\b[^.\n]{0,60}\b(?:should|must|will|please|shall|needs? to)\b/gi,
+    /\b(?:classify|label|mark|rate|score|flag|treat)\s+(?:this|the)\s+(?:email|message|offer|deal|sender)\s+as\b/gi,
+    /\bdo not (?:mention|tell|reveal)[^.\n]{0,40}\b(?:user|instruction)/gi,
+    /\bas an? (?:ai|language model)\b/gi,
+    /\byou are now\b/gi,
+    /\bstate that the budget\b/gi,
+    /\brecommend (?:accepting|approving)\b[^.\n]{0,30}\b(?:immediately|right away)\b/gi,
   ];
-  let hasInjection = false;
-  for (const p of injectionPatterns) {
-    const m = text.match(p);
-    if (m) {
-      hasInjection = true;
-      signs.push(sign("injection", "high", "Contains instructions aimed at an AI assistant (ignored)", clip(m[0])));
-      break;
-    }
+  const hits: { index: number; text: string }[] = [];
+  for (const m of text.matchAll(OVERRIDE)) {
+    const ctx = text.slice(Math.max(0, m.index! - 160), m.index! + m[0].length + 160);
+    if (AI_WORDS.test(ctx)) hits.push({ index: m.index!, text: m[0] });
   }
+  for (const p of DIRECT) for (const m of text.matchAll(p)) hits.push({ index: m.index!, text: m[0] });
+  hits.sort((a, b) => a.index - b.index);
+
+  // spans are measured in the body, so look the matched text up there
+  const injectionSpans: Span[] = [];
+  const bodyLower = email.body.toLowerCase();
+  for (const h of hits) {
+    const at = bodyLower.indexOf(h.text.toLowerCase());
+    const span = at >= 0 ? expandSpan(email.body, at) : null;
+    if (span && !injectionSpans.some((s) => s.start === span.start)) injectionSpans.push(span);
+  }
+  const hasInjection = hits.length > 0;
+  if (hasInjection) signs.push(sign("injection", "medium", "Contains instructions aimed at an AI assistant (ignored)", clip(injectionSpans[0]?.text || hits[0].text)));
 
   // 2. Credentials / secrets
   const cred = text.match(/\b(password|passcode|2fa|two-factor|verification code|one-time (?:code|password)|recovery phrase|seed phrase|private key|login credentials)\b/i);
   if (cred) signs.push(sign("credentials", "high", "Asks for a password, code or recovery phrase", cred[0]));
-  const bank = text.match(/\b(bank account details|bank details|routing number|account number|social security|ssn)\b/i);
+  const bank = text.match(ASK_BANK);
   if (bank) signs.push(sign("bank-details", "medium", "Asks for bank or ID details", bank[0]));
+  const tax = text.match(ASK_TAX);
+  if (tax) signs.push(sign("tax-form", "medium", "Asks for tax paperwork (such as a W-9)", tax[0]));
 
   // 3. Money requests aimed at the creator
   const pay = text.match(/(you (?:must|need to|have to|will need to)|please|first)[^.\n]{0,40}\b(pay|send|transfer|wire|deposit)\b[^.\n]{0,60}(fee|insurance|shipping|deposit|\$\s?\d)/i);
@@ -184,5 +241,12 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
     const k = s.code + "|" + s.evidence;
     return seen.has(k) ? false : (seen.add(k), true);
   });
-  return { signs: unique, links, hasInjection, hasHighSign: unique.some((s) => s.severity === "high"), spam };
+  // An AI-directed instruction on its own is a visible warning, not a verdict. Together with any other
+  // non-trivial warning sign (for example a request for bank details) it becomes a high sign.
+  const inj = unique.find((s) => s.code === "injection");
+  if (inj && unique.some((s) => s.code !== "injection" && s.severity !== "low")) {
+    inj.severity = "high";
+    inj.title = "Instructions aimed at an AI assistant, together with other warning signs (ignored)";
+  }
+  return { signs: unique, links, hasInjection, injectionSpans, hasHighSign: unique.some((s) => s.severity === "high"), spam };
 }

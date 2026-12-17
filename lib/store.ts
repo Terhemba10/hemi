@@ -43,7 +43,7 @@ export function saveDraft(d: DraftState) {
 import type { Email } from "./types";
 
 /** Emails the user pasted into the "Analyse a new email" box. */
-export const getPasted = (): Email[] => Object.values(read<Record<string, Email>>("pasted.json", {}));
+export const getPasted = (): Email[] => Object.values(read<Record<string, Email>>("pasted.json", {})).map((e) => ({ ...e, pasted: true }));
 export function savePasted(e: Email) {
   const all = read<Record<string, Email>>("pasted.json", {});
   all[e.id] = e;

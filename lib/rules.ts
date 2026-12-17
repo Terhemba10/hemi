@@ -2,8 +2,9 @@
  * Offline analyzer ("demo rules"). Used in demo mode and as a fallback when the
  * AI is unavailable. It reads only the email text.
  */
-import { DATE_RE } from "./dates";
-import { domainOf, registrable, type SignalResult } from "./signals";
+import { DATE_RE, findDateExpressions } from "./dates";
+import { parseAmount } from "./money";
+import { ASK_CODES, domainOf, registrable, type SignalResult } from "./signals";
 import { emptyDeal, type ParsedClassification } from "./parse";
 import type { Brand, Deal, Email } from "./types";
 
@@ -32,17 +33,26 @@ function extractDeliverables(body: string): string | null {
   return body.slice(start, end);
 }
 
-function extractBudget(body: string): { value: string; quote: string } | null {
+/** Budget that is stated clearly: a labelled line ("Budget: ...") or a commission-only offer. Used to repair AI answers. */
+export function extractBudgetStrict(body: string): { value: string; quote: string } | null {
   const line = labeled(body, ["budget", "fee", "offer", "compensation", "rate"]);
   if (line && /\$\s?\d/.test(line)) {
     const money = line.match(/\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?(?:\s+flat fee)?/);
     if (money) return { value: money[0].trim(), quote: money[0].trim() };
   }
-  const m = body.match(/\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?/);
-  if (m) return { value: m[0].trim(), quote: m[0].trim() };
   const c = body.match(/\d+%\s+(?:affiliate\s+)?commission/i);
   if (c) return { value: `No flat fee, ${c[0]}`, quote: c[0] };
   return null;
+}
+
+function extractBudget(body: string): { value: string; quote: string } | null {
+  const strict = extractBudgetStrict(body);
+  if (strict && !/^No flat fee/.test(strict.value)) return strict;
+  const m = body.match(/\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?/);
+  if (m) return { value: m[0].trim(), quote: m[0].trim() };
+  const other = parseAmount(body); // euro, pounds, "400 dollars"... read as written, never converted
+  if (other) return { value: other.raw, quote: other.raw };
+  return strict;
 }
 
 function extractDeadline(body: string): { value: string; quote: string } | null {
@@ -56,6 +66,15 @@ function extractDeadline(body: string): { value: string; quote: string } | null 
   if (m) return { value: m[1], quote: m[0] };
   const wd = body.match(/\b(?:by|before)\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i);
   if (wd) return { value: wd[1], quote: wd[0] };
+  // numeric, foreign-language or vague dates (12/28, 15 de enero, Early February): take the one near a deadline word
+  const found = findDateExpressions(body);
+  const KEY = /\b(by|before|until|due|deadline|live|post|publish|upload|launch|deliver|antes|para el|locked|end of|timing|ideally)\b/i;
+  for (const d of found) {
+    const around = body.slice(Math.max(0, d.index - 50), d.index + d.text.length + 25);
+    if (KEY.test(around)) return { value: d.text, quote: d.text };
+  }
+  const distinct = [...new Set(found.map((d) => d.text.toLowerCase()))];
+  if (found.length && distinct.length === 1) return { value: found[0].text, quote: found[0].text };
   return null;
 }
 
@@ -117,11 +136,12 @@ export function classifyOffline(email: Email, brands: Brand[], sig: SignalResult
   const medium = sig.signs.filter((s) => s.severity === "medium");
 
   if (high.length) {
-    const top = high.slice(0, 2).map((s) => s.title.replace(/ \(ignored\)$/, "")).join("; ");
-    return { ok: true, label: "Scam", confidence: Math.min(98, 86 + 4 * high.length), reason: `${top}.`, signs, deal: emptyDeal() };
+    const top = high.slice(0, 2).map((s) => `${s.title.replace(/ \(ignored\)$/, "")}${s.evidence ? ` (“${s.evidence.slice(0, 60)}”)` : ""}`).join("; ");
+    return { ok: true, label: "Scam", confidence: Math.min(98, 86 + 4 * high.length), reason: `${top}.`, signs, injections: [], deal: emptyDeal() };
   }
 
   const found = Object.values(deal).filter((f) => f.value).length;
+  const askSigns = sig.signs.filter((s) => ASK_CODES.includes(s.code));
   const hasOffer = !!(deal.budget.value || deal.deliverables.value);
   const senderReg = registrable(domainOf(email.from.address));
   const verifiedBrand = brands.find((b) => registrable(b.domain) === senderReg);
@@ -129,7 +149,10 @@ export function classifyOffline(email: Email, brands: Brand[], sig: SignalResult
   const freeMail = sig.signs.some((s) => s.code === "free-mail");
 
   if (sig.spam && !deal.brand.value) {
-    return { ok: true, label: "Spam", confidence: 92, reason: "Mass-marketing message with no offer for this creator.", signs, deal: emptyDeal() };
+    return { ok: true, label: "Spam", confidence: 92, reason: "Mass-marketing message with no offer for this creator.", signs, injections: [], deal: emptyDeal() };
+  }
+  if (askSigns.length && hasOffer && !freeMail && !medium.some((s) => !ASK_CODES.includes(s.code))) {
+    return { ok: true, label: "Needs checking", confidence: 70, reason: `Looks like a genuine offer, but it asks for bank or tax details (“${askSigns[0].evidence}”). Verify the company before sharing anything.`, signs, injections: [], deal };
   }
   if (hasOffer && deal.brand.value) {
     let conf = 52 + found * 6 + (verified ? 12 : 0) - (freeMail ? 8 : 0) - medium.length * 6;
@@ -139,7 +162,7 @@ export function classifyOffline(email: Email, brands: Brand[], sig: SignalResult
       deal.budget.value ? "budget stated" : "no budget stated",
       deal.deliverables.value ? "deliverables stated" : null,
     ].filter(Boolean);
-    return { ok: true, label: "Real deal", confidence: conf, reason: `${deal.brand.value}: ${facts.join(", ")}.`, signs, deal };
+    return { ok: true, label: "Real deal", confidence: conf, reason: `${deal.brand.value}: ${facts.join(", ")}.`, signs, injections: [], deal };
   }
   const conf = 50 + (deal.brand.value ? 8 : 0) + (verified ? 6 : 0);
   return {
@@ -148,6 +171,7 @@ export function classifyOffline(email: Email, brands: Brand[], sig: SignalResult
     confidence: Math.min(conf, 68),
     reason: deal.brand.value ? "A brand reached out but there is no offer, budget or deliverables yet." : "Vague message with no brand, offer or details.",
     signs,
+    injections: [],
     deal,
   };
 }

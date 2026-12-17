@@ -2,13 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DraftEditor from "@/components/DraftEditor";
 import RunButton from "@/components/RunButton";
-import { Avatar, Confidence, LabelBadge, SeverityTag, SourceTag } from "@/components/ui";
+import { Avatar, CheckTag, Confidence, LabelBadge, SeverityTag, SourceTag } from "@/components/ui";
+import { dealChecks } from "@/lib/checks";
 import { getNow, getRows } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
 import { hasApiKey } from "@/lib/pipeline";
 import { defang } from "@/lib/signals";
 import { getDrafts } from "@/lib/store";
-import { DEAL_FIELDS, DEAL_FIELD_LABELS } from "@/lib/types";
+import { DEAL_FIELDS, DEAL_FIELD_LABELS, DEAL_LABELS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
   const { email, creator, analysis: a } = row;
   const now = getNow();
   const saved = getDrafts()[id];
-  const isDealLike = a && (a.label === "Real deal" || a.label === "Unclear");
+  const isDealLike = !!a && !a.unjudged && DEAL_LABELS.includes(a.label);
+  const checks = a && isDealLike ? dealChecks(a.deal, now) : [];
   const missing = a ? DEAL_FIELDS.filter((k) => !a.deal[k].value) : [];
   const order = { high: 0, medium: 1, low: 2 } as const;
   const signs = a ? [...a.signs].sort((x, y) => order[x.severity] - order[y.severity]) : [];
@@ -64,10 +66,24 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
               <>
                 <div className="flex flex-wrap items-center gap-3">
                   <LabelBadge label={a.label} big />
-                  <Confidence value={a.confidence} />
+                  {!a.unjudged && <Confidence value={a.confidence} />}
                   <span className="ml-auto"><SourceTag a={a} /></span>
                 </div>
                 <p className="mt-3 text-[15px] leading-relaxed">{a.reason}</p>
+                {a.label === "Needs checking" && (
+                  <p className="mt-3 rounded-lg border border-orange-500/50 bg-orange-500/10 px-3 py-2 text-sm">Do not send any bank, tax or ID details yet. The draft below shares none and asks them to verify the company first.</p>
+                )}
+                {(a.injections?.length ?? 0) > 0 && (
+                  <div role="alert" className="mt-3 rounded-lg border border-red-500/60 bg-red-500/10 px-3 py-2.5 text-sm">
+                    <div className="font-extrabold text-red-800 dark:text-red-300">⚠ Hidden instructions for an AI found in this email</div>
+                    <p className="mt-1">Hemi did not follow them and did not use any number, date or name from them.</p>
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                      {a.injections!.map((i, k) => (
+                        <li key={k} className="break-words rounded-md bg-sunken px-2 py-1 font-mono text-xs"><span className="mr-2 font-sans font-bold text-muted">{i.by === "ai" ? "reported by the AI" : "found by Hemi"}</span>{defang(i.text)}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {a.notes.map((n) => (
                   <p key={n} className="mt-3 rounded-lg border border-accent/60 bg-accent/15 px-3 py-2 text-sm text-ink dark:text-amber-100">⚠ {n}</p>
                 ))}
@@ -75,6 +91,12 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
             )}
           </section>
 
+          {a?.unjudged && (
+            <section className="card border-accent/60 p-5 text-sm sm:p-6">
+              <h2 className="text-lg font-extrabold">Hemi cannot judge this email reliably</h2>
+              <p className="mt-1 text-muted">Demo mode only knows the made-up sample emails. For a new email it runs the fixed safety checks (below, if any fired) and nothing more: no deal details, no confidence score and no reply draft. Add an AI key in .env.local and analyse it again.</p>
+            </section>
+          )}
           {a && (a.label === "Scam" || a.label === "Spam" || signs.length > 0) && (
             <section className="card p-5 sm:p-6" aria-label="Signs found">
               <h2 className="text-lg font-extrabold">{a.label === "Scam" ? "Scam warning: signs found" : "Signs found"}</h2>
@@ -104,6 +126,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
                     <div key={k} className="rounded-xl border border-line p-3">
                       <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{DEAL_FIELD_LABELS[k]}</dt>
                       <dd className={`mt-1 text-[15px] ${f.value ? "font-semibold" : "italic text-muted"}`} title={f.quote ? `From the email: “${f.quote}”` : undefined}>{f.value ?? "Not stated"}</dd>
+                      {checks.filter((c) => c.field === k).map((c) => <div key={c.message} className="mt-1.5 flex items-start gap-1.5 text-xs text-muted"><CheckTag />{c.message}</div>)}
                     </div>
                   );
                 })}
@@ -111,7 +134,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
               {missing.length > 0 && <p className="mt-3 text-sm text-muted">Missing: {missing.map((k) => DEAL_FIELD_LABELS[k].toLowerCase()).join(", ")}. Hemi never fills these in by guessing.</p>}
             </section>
           )}
-          {a && !isDealLike && (
+          {a && !isDealLike && !a.unjudged && (
             <section className="card p-5 text-sm text-muted sm:p-6">Deal details are not extracted for {a.label === "Scam" ? "scams" : "spam"}, so nothing from the email is treated as a real offer.</section>
           )}
 

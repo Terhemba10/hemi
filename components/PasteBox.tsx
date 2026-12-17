@@ -33,7 +33,7 @@ export default function PasteBox({ creators, live }: { creators: { id: string; n
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span>
           <span className="text-base font-extrabold">Analyse a new email</span>
-          <span className="ml-2 text-sm text-muted">Paste a made-up email and Hemi {live ? "analyses it live with AI" : "analyses it with the offline demo rules"}.</span>
+          <span className="ml-2 text-sm text-muted">Paste a made-up email and Hemi {live ? "analyses it live with AI" : "saves it, but demo mode cannot judge it reliably and writes no reply"}.</span>
         </span>
         <span className="text-muted" aria-hidden>{open ? "−" : "+"}</span>
       </button>

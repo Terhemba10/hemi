@@ -11,6 +11,8 @@ export interface ParsedClassification {
   confidence: number;
   reason: string;
   signs: { title: string; evidence: string }[];
+  /** Text the AI says is an instruction aimed at an AI. Only kept if it really is in the email. */
+  injections: string[];
   deal: Deal;
 }
 
@@ -32,6 +34,7 @@ export function cleanValue(v: unknown): string | null {
 export function normalizeLabel(raw: unknown): Label {
   const s = String(raw ?? "").toLowerCase().trim();
   if (!s) return "Unclear";
+  if (/needs?[ _-]?(check|review|verif)|verify first|check first/.test(s)) return "Needs checking";
   const exact = LABELS.find((l) => l.toLowerCase() === s);
   if (exact) return exact;
   if (/scam|phish|fraud|malicious|fake/.test(s)) return "Scam";
@@ -73,7 +76,7 @@ function toField(raw: unknown): DealField {
 export function parseClassification(raw: string): ParsedClassification {
   const json = extractJson(raw) as Record<string, any> | null;
   if (!json || typeof json !== "object") {
-    return { ok: false, label: "Unclear", confidence: 0, reason: "Hemi could not read the AI answer, so this needs a human look.", signs: [], deal: emptyDeal() };
+    return { ok: false, label: "Unclear", confidence: 0, reason: "Hemi could not read the AI answer, so this needs a human look.", signs: [], injections: [], deal: emptyDeal() };
   }
   const deal = emptyDeal();
   const src = (json.deal ?? {}) as Record<string, unknown>;
@@ -85,12 +88,19 @@ export function parseClassification(raw: string): ParsedClassification {
   const signs = rawSigns
     .map((s) => (typeof s === "string" ? { title: s, evidence: "" } : { title: String((s as any)?.title ?? ""), evidence: String((s as any)?.evidence ?? "") }))
     .filter((s) => s.title.trim());
+  const rawInj = json.ai_instructions ?? json.injected_instructions ?? json.instructions_to_ai;
+  const injections = (Array.isArray(rawInj) ? rawInj : [])
+    .map((x: unknown) => (typeof x === "string" ? x : String((x as any)?.text ?? (x as any)?.quote ?? "")))
+    .map((x: string) => x.trim())
+    .filter((x: string) => x.length >= 8)
+    .slice(0, 5);
   return {
     ok: true,
     label: normalizeLabel(json.label),
     confidence: normalizeConfidence(json.confidence),
     reason: String(json.reason ?? "").trim().slice(0, 300) || "No reason given.",
     signs,
+    injections,
     deal,
   };
 }

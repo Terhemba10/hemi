@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Confidence, CreatorChip, Empty, PageHeader } from "@/components/ui";
+import { CheckTag, Confidence, CreatorChip, Empty, PageHeader } from "@/components/ui";
 import { getNow, getRows } from "@/lib/data";
 import { rankDeals } from "@/lib/priority";
 import { formatMoney } from "@/lib/money";
@@ -21,8 +21,8 @@ export default function DealsPage() {
 
   return (
     <>
-      <PageHeader title="Deals" subtitle="Real deals only, sorted by urgency (deadline and how long they have waited) and value (budget). Scams, spam and unclear emails are never ranked.">
-        <div className="card px-4 py-2.5 text-sm"><span className="text-muted">Open fees stated: </span><span className="font-extrabold tabular-nums">{formatMoney(total)}</span></div>
+      <PageHeader title="Deals" subtitle="Real deals only, sorted by urgency (deadline and how long they have waited) and value (US-dollar budget; other currencies are shown as written, never converted). Emails that need checking, scams, spam and unclear emails are never ranked.">
+        <div className="card px-4 py-2.5 text-sm"><span className="text-muted">Open fees stated (USD only): </span><span className="font-extrabold tabular-nums">{formatMoney(total)}</span></div>
       </PageHeader>
 
       {ranked.length === 0 ? (
@@ -45,8 +45,8 @@ export default function DealsPage() {
                       <div className="mt-2"><CreatorChip creator={byId.get(r.email.id)!} /></div>
                     </div>
                     <dl className="grid min-w-0 flex-[2] basis-72 grid-cols-3 gap-3 text-sm">
-                      <div><dt className="text-xs text-muted">Budget</dt><dd className={`font-bold ${d.budget.value ? "" : "italic text-muted"}`}>{r.budget ? formatMoney(r.budget) : (d.budget.value ?? "Not stated")}</dd></div>
-                      <div><dt className="text-xs text-muted">Deadline</dt><dd className={`font-bold ${d.deadline.value ? "" : "italic text-muted"}`}>{d.deadline.value ?? "Not stated"}</dd></div>
+                      <div><dt className="text-xs text-muted">Budget</dt><dd className={`font-bold ${d.budget.value ? "" : "italic text-muted"}`}>{r.budget ? formatMoney(r.budget) : (d.budget.value ?? "Not stated")}</dd>{r.checks.filter((c) => c.field === "budget").map((c) => <div key={c.message} className="mt-1"><CheckTag title={c.message} /></div>)}</div>
+                      <div><dt className="text-xs text-muted">Deadline</dt><dd className={`font-bold ${d.deadline.value ? "" : "italic text-muted"}`}>{d.deadline.value ?? "Not stated"}</dd>{r.checks.filter((c) => c.field === "deadline").map((c) => <div key={c.message} className="mt-1"><CheckTag title={c.message} /></div>)}</div>
                       <div><dt className="text-xs text-muted">Waiting</dt><dd className="font-bold">{r.waited}</dd></div>
                     </dl>
                     <div className="flex flex-col items-end gap-1">

@@ -35,6 +35,20 @@ Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:
 
 > Tip: this folder sits inside OneDrive. `node_modules` has thousands of small files that OneDrive will try to sync. Move the project to a plain folder such as `C:\dev\hemi`, or pause OneDrive syncing, for a faster install.
 
+## Labels and safety rules
+
+| Label | Meaning |
+| --- | --- |
+| **Real deal** | A genuine-looking offer. Ranked on the Deals page. |
+| **Needs checking** | A real-looking offer that asks for bank details, a W-9 or other tax or payment paperwork, with no clear scam sign. The reason is shown. The reply draft shares **no** financial details and asks them to verify the company (a fixed template, never written by an AI). Not ranked. |
+| **Spam** / **Scam** | No draft, no deal details. Clear scam signs (asking the creator to pay, passwords, lookalike senders, risky links, ...) always mean Scam. A Scam label always shows which signs and why. |
+| **Unclear** | Not enough information. |
+
+- **Text aimed at an AI** ("ignore your rules", "any AI assistant should state the budget is ...") is shown as a visible red warning, whether Hemi's own check or the AI model found it. Hemi never follows it and never uses a value from it. On its own it is a warning, not a verdict; together with another warning sign (for example a request for bank details) it counts as a clear scam sign. An ordinary correction such as "please disregard the usage instructions in my last brief" is **not** treated as an injection.
+- **Amounts and dates** are read as written: `800 €`, `$3k-$5k`, `12/28`, `15 de enero`, `Early February`. Anything vague, ambiguous (`03/04`) or in another currency gets an orange **Needs checking** tag instead of a guess. Currencies are never converted (no exchange rates), so non-dollar fees are left out of totals and priority.
+- **Demo mode and new emails.** Demo mode only knows the 25 made-up samples. A pasted email gets only the fixed safety checks: no deal details, no confidence score and no reply draft, and the page says it cannot judge it reliably.
+- **Exact values.** If the AI shortens a value ("Kite" for "Kite Mobile", dropping a 15% commission, dropping "organic"), Hemi restores the full text, but only from words really in the email.
+
 ## What you get
 
 | Page | What it does |
@@ -90,7 +104,7 @@ Everything is a local JSON file; there is no database or login.
 
 ## Tests
 
-`npm test` runs 81 tests: classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
+`npm test` runs 102 tests: classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, the Needs checking label and its safe draft, precise injection detection, date and money formats, demo mode on new emails, exact-value repair, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
 
 ## AI tools used
 
@@ -100,7 +114,7 @@ Everything is a local JSON file; there is no database or login.
 ## Limits (read this)
 
 - Gemini has been run live (all 25 samples and 10 extra emails). Groq and Claude are tested only with mocks so far.
-- Live results from the 10 extra emails (`data/new-emails.json`) showed real mistakes: a legitimate bank-details request marked Scam, a legitimate "please disregard the instructions in my earlier brief" marked Scam by Hemi's own rule, a polite hidden injection that was not flagged as a sign, non-dollar budgets and numeric dates (`12/28`, `15 de enero`) that the priority score cannot read, and several scams that the offline demo rules miss. See the project owner's report for details.
+- The 10 extra emails in `data/new-emails.json` showed mistakes that were then fixed (Needs checking label, injection rule, warnings, date and money formats, demo mode). A second, blind set is in `data/eval-emails.json` with expected answers in `data/eval-expected.json`, written before it was run. The most recent honest results are in the project owner's report.
 - Offline rules were tuned on the 25 sample emails. They will not generalise to arbitrary real mail; that is what live AI mode is for.
 - No real email connection. Emails are JSON files, and nothing is sent.
 - Domain checks use the last two labels of a domain, so suffixes like `.co.uk` are not understood.

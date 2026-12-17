@@ -1,5 +1,7 @@
-export type Label = "Real deal" | "Spam" | "Scam" | "Unclear";
-export const LABELS: Label[] = ["Real deal", "Spam", "Scam", "Unclear"];
+export type Label = "Real deal" | "Needs checking" | "Spam" | "Scam" | "Unclear";
+export const LABELS: Label[] = ["Real deal", "Needs checking", "Spam", "Scam", "Unclear"];
+/** Labels that get a reply draft and deal details. */
+export const DEAL_LABELS: Label[] = ["Real deal", "Needs checking", "Unclear"];
 
 export interface Creator {
   id: string;
@@ -30,6 +32,8 @@ export interface Email {
   receivedAt: string; // ISO
   attachments: string[]; // file NAMES only. Hemi never opens them.
   body: string;
+  /** True for emails the user pasted in (not part of the sample data). */
+  pasted?: boolean;
 }
 
 export const DEAL_FIELDS = ["brand", "contact", "budget", "deliverables", "deadline", "usageRights"] as const;
@@ -77,6 +81,10 @@ export interface Analysis {
   provider?: string;
   model?: string;
   analyzedAt: string;
+  /** Text aimed at an AI that was found in the email. Shown as a warning; values inside it are never used. */
+  injections?: { text: string; by: "hemi" | "ai" }[];
+  /** True when Hemi could not judge this email reliably (demo mode on a new email). */
+  unjudged?: boolean;
   notes: string[]; // e.g. "Ignored instructions found inside the email"
 }
 

@@ -2,6 +2,7 @@ import type { Creator, Label, Severity } from "@/lib/types";
 
 const LABEL_STYLE: Record<Label, string> = {
   "Real deal": "bg-emerald-500/15 text-emerald-800 ring-emerald-600/30 dark:text-emerald-300",
+  "Needs checking": "bg-orange-500/15 text-orange-900 ring-orange-500/40 dark:text-orange-200",
   Spam: "bg-slate-500/15 text-slate-700 ring-slate-500/30 dark:text-slate-300",
   Scam: "bg-red-500/15 text-red-800 ring-red-600/30 dark:text-red-300",
   Unclear: "bg-amber-400/20 text-amber-900 ring-amber-500/40 dark:text-amber-200",
@@ -15,6 +16,11 @@ export function LabelBadge({ label, big }: { label: Label | null; big?: boolean 
       {label}
     </span>
   );
+}
+
+/** Small orange tag used wherever Hemi is not sure how to read something. */
+export function CheckTag({ children, title }: { children?: React.ReactNode; title?: string }) {
+  return <span title={title} className="inline-flex items-center rounded-md bg-orange-500/15 px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-orange-900 dark:text-orange-200">{children ?? "Needs checking"}</span>;
 }
 
 export function Confidence({ value }: { value: number }) {

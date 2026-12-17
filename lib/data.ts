@@ -65,7 +65,7 @@ export function dataSourceLabel(): string {
   }
 }
 
-import { analyzeOffline, hasApiKey } from "./pipeline";
+import { analyzeOffline, analyzeUnjudged, hasApiKey } from "./pipeline";
 import { getLiveAnalyses, getPasted, getSettings } from "./store";
 
 export interface Row {
@@ -88,7 +88,8 @@ export function getRows(): Row[] {
   return [...getEmails(), ...getPasted()].map((email) => {
     const creator = getCreator(email.creatorId)!;
     let analysis: Analysis | null = live[email.id] ?? null;
-    if (!analysis && !hasApiKey()) analysis = saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, now);
+    if (!analysis && !hasApiKey())
+      analysis = email.pasted ? analyzeUnjudged(email, creator, brands, now) : (saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, now));
     return { email, creator, analysis };
   });
 }
