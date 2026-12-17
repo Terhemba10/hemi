@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SandboxButton } from "@/components/SiteChrome";
+import { signInAvailable } from "@/lib/auth";
 import { LabelBadge } from "@/components/ui";
 
 export const metadata = { title: { absolute: "Hemi — an AI teammate for brand emails" } };
@@ -9,6 +10,8 @@ const steps = [
   ["Labels it", "Real deal, Needs checking, Spam, Scam or Unclear, with a confidence score and the reason in plain words."],
   ["Drafts a reply", "Only for real or probable deals, in your voice. You edit and approve it. Hemi never sends anything."],
 ];
+
+export const dynamic = "force-dynamic";
 
 export default function Landing() {
   return (
@@ -20,7 +23,7 @@ export default function Landing() {
           <p className="mt-4 text-lg text-muted">Talent managers get dozens of brand emails a day: real offers, vague fishing, fake agencies, and messages that try to talk to an AI assistant. Hemi sorts them, shows the evidence, and drafts replies you approve.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <SandboxButton big />
-            <Link href="/signin" className="btn btn-ghost !px-5 !py-3 !text-base">Sign in</Link>
+            {signInAvailable() && <Link href="/signin" className="btn btn-ghost !px-5 !py-3 !text-base">Sign in</Link>}
           </div>
           <p className="mt-3 text-sm text-muted">The sandbox needs no sign-in and uses only made-up data. Pasted emails are never stored there.</p>
         </div>

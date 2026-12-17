@@ -1,5 +1,7 @@
 # Hemi
 
+**Live demo: <https://hemi-zeta.vercel.app>** (sandbox only: made-up data, no sign-in, pasted emails are not stored).
+
 **An AI teammate for talent managers.** Hemi reads the brand emails sent to your creators, labels each one (Real deal, Spam, Scam, Unclear), pulls out the deal details, warns about scams, ranks the real deals by urgency and value, and drafts a short, friendly reply you can edit and approve. The goal: reply in 5 minutes.
 
 Hemi **never sends email**, never opens links or attachments, and never invents a value.
@@ -23,7 +25,7 @@ Open <http://localhost:3000>.
 | `GROQ_API_KEY` | Groq | `openai/gpt-oss-120b` | optional fallback, used only if the key is set |
 | `ANTHROPIC_API_KEY` | Anthropic Claude | `claude-sonnet-5-5` | optional |
 
-Providers are tried in that order; the next is used only when the one before fails after its retries. `AI_PRIMARY=groq` (or `claude`) changes who goes first. Then restart `npm run dev`, open the Inbox and click **Analyse N new emails**, or open **Analyse a new email** to paste a made-up email and analyse it live.
+Providers are tried in that order; the next is used only when the one before fails after its retries. `AI_PRIMARY=groq` (or `claude`) changes who goes first. Then restart `npm run dev`, open the Inbox and click **Analyse N emails with AI** (it analyses one email at a time and stops at your daily limit), or open **Analyse a new email** to paste a made-up email and analyse it live.
 
 `.env.local` is git-ignored. Keys are only read on the server and are never sent to the browser; error messages are scrubbed of key values. Every result shows which provider and model produced it.
 

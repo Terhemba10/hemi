@@ -1,6 +1,6 @@
 import AppShell from "@/components/AppShell";
 import ModeBanner from "@/components/ModeBanner";
-import { requireViewer } from "@/lib/auth";
+import { requireViewer, signInAvailable } from "@/lib/auth";
 import { getRows } from "@/lib/data";
 import { isOwner } from "@/lib/gmail";
 
@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     drafts: rows.filter((r) => r.analysis?.draft).length,
   };
   return (
-    <AppShell counts={counts} account={{ kind: v.kind, email: v.email, owner: isOwner(v) }}>
+    <AppShell counts={counts} account={{ kind: v.kind, email: v.email, owner: isOwner(v), canSignIn: signInAvailable() }}>
       <ModeBanner viewer={v} />
       {children}
     </AppShell>

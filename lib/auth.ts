@@ -26,6 +26,9 @@ export function authConfig() {
   };
 }
 
+/** Sign-in buttons are shown only when at least one way to sign in is configured (or in local development). */
+export const signInAvailable = () => { const c = authConfig(); return c.google || c.email || c.emailDevLink; };
+
 export const cookieOpts = (maxAgeSec: number) => ({ httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: maxAgeSec });
 
 export async function viewerFromCookies(sessionToken?: string, visitorId?: string): Promise<Viewer | null> {

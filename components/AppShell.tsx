@@ -48,7 +48,7 @@ function NavList({ counts, onNavigate }: { counts: Record<string, number>; onNav
   );
 }
 
-export interface Account { kind: "user" | "sandbox"; email?: string; owner: boolean }
+export interface Account { kind: "user" | "sandbox"; email?: string; owner: boolean; canSignIn?: boolean }
 
 function AccountBox({ account }: { account: Account }) {
   return (
@@ -56,7 +56,7 @@ function AccountBox({ account }: { account: Account }) {
       {account.kind === "sandbox" ? (
         <>
           <span className="font-semibold text-fg">Sandbox</span> · made-up data only. Nothing you paste is stored.
-          <div className="mt-2"><Link href="/signin" className="font-semibold text-brand-dark underline dark:text-white">Sign in</Link> to keep drafts and pasted emails.</div>
+          {account.canSignIn && <div className="mt-2"><Link href="/signin" className="font-semibold text-brand-dark underline dark:text-white">Sign in</Link> to keep drafts and pasted emails.</div>}
         </>
       ) : (
         <>

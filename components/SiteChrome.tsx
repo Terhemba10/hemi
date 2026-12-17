@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signInAvailable } from "@/lib/auth";
 import ThemeToggle from "./ThemeToggle";
 
 export function SiteHeader() {
@@ -17,7 +18,7 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          <Link href="/signin" className="btn btn-ghost">Sign in</Link>
+          {signInAvailable() && <Link href="/signin" className="btn btn-ghost">Sign in</Link>}
         </div>
       </div>
     </header>
