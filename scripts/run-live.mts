@@ -8,10 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getAllEmails, getBrands, getCreator, getNow, getSavedDemoAnalyses } from "../lib/data";
-import { analyzeOffline } from "../lib/pipeline";
-import { getSettings } from "../lib/store";
-import { startJob, jobStatus } from "../lib/jobs";
-import { getLiveAnalyses } from "../lib/store";
+import { analyzeLive, analyzeOffline } from "../lib/pipeline";
+import { DEFAULT_SETTINGS } from "../lib/settings-default";
 import { DEAL_FIELDS, type Email } from "../lib/types";
 
 try {
@@ -24,24 +22,17 @@ try {
 const file = process.argv[2];
 const emails: Email[] = file ? JSON.parse(fs.readFileSync(file, "utf8")) : getAllEmails().filter((e) => !e.id.startsWith("p-"));
 const t0 = Date.now();
-startJob(emails);
-let last = -1;
-while (jobStatus().running) {
-  await new Promise((r) => setTimeout(r, 1000));
-  const s = jobStatus();
-  if (s.done !== last) {
-    last = s.done;
-    console.error(`  ${s.done}/${s.total} done, ${s.failed} failed (${Math.round((Date.now() - t0) / 1000)}s)`);
-  }
+const live: Record<string, Awaited<ReturnType<typeof analyzeLive>>> = {};
+let n = 0;
+for (const e of emails) {
+  const a = await analyzeLive(e, getCreator(e.creatorId)!, getBrands(), DEFAULT_SETTINGS, getNow());
+  if (a.source === "live") live[e.id] = a;
+  console.error(`  ${++n}/${emails.length} (${Math.round((Date.now() - t0) / 1000)}s)`);
 }
-const s = jobStatus();
-console.error("errors:", s.errors);
-
-const live = getLiveAnalyses();
 const demo = new Map(getSavedDemoAnalyses().map((a) => [a.emailId, a]));
 const rows = emails.map((e) => {
   const l = live[e.id];
-  const d = demo.get(e.id) ?? analyzeOffline(e, getCreator(e.creatorId)!, getBrands(), getSettings(), getNow());
+  const d = demo.get(e.id) ?? analyzeOffline(e, getCreator(e.creatorId)!, getBrands(), DEFAULT_SETTINGS, getNow());
   const diffs: string[] = [];
   if (l && d) {
     if (l.label !== d.label) diffs.push(`LABEL ${d.label} -> ${l.label}`);

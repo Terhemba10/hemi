@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { analyzeOffline } from "../lib/pipeline";
-import { DEFAULT_SETTINGS } from "../lib/store";
+import { DEFAULT_SETTINGS } from "../lib/settings-default";
 import { getBrands, getCreator, getEmails, getNow } from "../lib/data";
 
 const now = getNow();

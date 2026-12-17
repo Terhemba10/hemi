@@ -14,6 +14,8 @@ export interface RetryOptions {
   retries: number;
   baseMs: number;
   maxMs?: number;
+  /** Do not wait past this time (ms since epoch): throw the error instead. */
+  giveUpAt?: number;
   sleep?: (ms: number) => Promise<void>;
   onRetry?: (attempt: number, err: unknown, waitMs: number) => void;
 }
@@ -28,6 +30,7 @@ export async function withRetry<T>(fn: () => Promise<T>, o: RetryOptions): Promi
       if (attempt >= o.retries || !isRetryable(err)) throw err;
       const hint = err instanceof HttpError ? err.retryAfterMs : undefined;
       const wait = Math.min(hint ?? o.baseMs * 2 ** attempt, o.maxMs ?? 60_000) + (o.baseMs ? Math.floor(Math.random() * 250) : 0);
+      if (o.giveUpAt && Date.now() + wait >= o.giveUpAt) throw err;
       o.onRetry?.(attempt + 1, err, wait);
       await sleep(wait);
     }

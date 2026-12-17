@@ -48,7 +48,28 @@ function NavList({ counts, onNavigate }: { counts: Record<string, number>; onNav
   );
 }
 
-export default function AppShell({ children, counts }: { children: React.ReactNode; counts: Record<string, number> }) {
+export interface Account { kind: "user" | "sandbox"; email?: string; owner: boolean }
+
+function AccountBox({ account }: { account: Account }) {
+  return (
+    <div className="rounded-xl border border-line bg-sunken p-3 text-xs leading-relaxed text-muted">
+      {account.kind === "sandbox" ? (
+        <>
+          <span className="font-semibold text-fg">Sandbox</span> · made-up data only. Nothing you paste is stored.
+          <div className="mt-2"><Link href="/signin" className="font-semibold text-brand-dark underline dark:text-white">Sign in</Link> to keep drafts and pasted emails.</div>
+        </>
+      ) : (
+        <>
+          Signed in as <span className="break-all font-semibold text-fg">{account.email}</span>
+          {account.owner && <div className="mt-2"><Link href="/owner" className="font-semibold text-brand-dark underline dark:text-white">Owner mode</Link></div>}
+          <form action="/api/auth/signout" method="post" className="mt-2"><button className="font-semibold text-brand-dark underline dark:text-white" type="submit">Sign out</button></form>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function AppShell({ children, counts, account }: { children: React.ReactNode; counts: Record<string, number>; account: Account }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
@@ -63,6 +84,7 @@ export default function AppShell({ children, counts }: { children: React.ReactNo
       <div className="px-2 pt-1"><Brand /></div>
       <NavList counts={counts} onNavigate={onNavigate} />
       <div className="mt-auto flex flex-col gap-3">
+        <AccountBox account={account} />
         <div className="rounded-xl border border-line bg-sunken p-3 text-xs leading-relaxed text-muted">
           <span className="font-semibold text-fg">Hemi never sends email.</span> You review and approve every reply yourself.
         </div>

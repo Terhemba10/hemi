@@ -11,6 +11,15 @@
  */
 import { HttpError, parseRetryAfterMs, withRetry } from "./retry";
 import { schedule } from "./queue";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+/**
+ * A visitor's own Gemini key for ONE request. It lives only in this request's memory:
+ * never stored, never logged, and the server's own keys are not used as a fallback when it is set.
+ */
+const userKeyStore = new AsyncLocalStorage<{ gemini: string }>();
+export const withUserGeminiKey = <T,>(key: string | null | undefined, fn: () => Promise<T>): Promise<T> => (key ? userKeyStore.run({ gemini: key }, fn) : fn());
+export const hasUserKey = () => !!userKeyStore.getStore()?.gemini;
 
 export type ProviderId = "gemini" | "groq" | "claude";
 export interface CompletionRequest {
@@ -18,6 +27,10 @@ export interface CompletionRequest {
   user: string;
   maxTokens: number;
   json: boolean;
+  /** Set internally from a visitor's own key. Never stored or logged. */
+  geminiKey?: string;
+  /** Absolute time (ms) after which no more retries or waiting happen. Keeps serverless requests inside their time limit. */
+  deadline?: number;
 }
 export interface Completion {
   text: string;
@@ -62,6 +75,8 @@ export function setFetchForTests(f: FetchLike | null) {
   fetchImpl = f ?? ((...a) => fetch(...a));
 }
 
+const timeoutSignal = (req: CompletionRequest) => (req.deadline ? AbortSignal.timeout(Math.max(1500, req.deadline - Date.now())) : undefined);
+
 async function failure(res: Response, who: string): Promise<HttpError> {
   const body = await res.text().catch(() => "");
   let msg = body.slice(0, 200);
@@ -82,7 +97,8 @@ async function callGemini(req: CompletionRequest, model: string): Promise<string
   if (req.json) body.response_format = { type: "text", mime_type: "application/json" };
   const res = await fetchImpl("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
-    headers: { "x-goog-api-key": env("GEMINI_API_KEY"), "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
+    signal: timeoutSignal(req),
+    headers: { "x-goog-api-key": req.geminiKey ?? env("GEMINI_API_KEY"), "Content-Type": "application/json", "Api-Revision": "2026-05-20" },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw await failure(res, `Gemini ${model}`);
@@ -103,6 +119,7 @@ async function callGroq(req: CompletionRequest, model: string): Promise<string> 
   if (req.json) body.response_format = { type: "json_object" };
   const res = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
+    signal: timeoutSignal(req),
     headers: { Authorization: `Bearer ${env("GROQ_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -142,11 +159,13 @@ async function runProvider(id: ProviderId, req: CompletionRequest, skipped: stri
     const all = modelsFor(id);
     const fresh = all.filter((m) => (cooldown.get(`${id}:${m}`) ?? 0) < Date.now());
     for (const model of fresh.length ? fresh : all) {
+      if (req.deadline && Date.now() >= req.deadline) break;
       try {
         const text = await withRetry(() => CALLERS[id](req, model), {
           retries: num("AI_MAX_RETRIES", 2),
           baseMs: num("AI_RETRY_BASE_MS", 2000),
           maxMs: 45_000,
+          giveUpAt: req.deadline,
           onRetry: (n, e, wait) => skipped.push(`${PROVIDER_LABEL[id]} ${model}: retry ${n} after ${redact((e as Error).message).slice(0, 80)} (waited ${Math.round(wait / 1000)}s)`),
         });
         return { text, provider: id, model, skipped };
@@ -162,16 +181,22 @@ async function runProvider(id: ProviderId, req: CompletionRequest, skipped: stri
 }
 
 /** Default provider first, then fallbacks. Throws only if every configured provider fails. */
-export async function complete(req: CompletionRequest): Promise<Completion> {
-  const chain = configuredProviders();
+export async function complete(input: CompletionRequest): Promise<Completion> {
+  // read the visitor's key NOW, in the request that owns it (the queue may run this later in another context)
+  const userKey = userKeyStore.getStore()?.gemini;
+  const deadlineMs = num("AI_DEADLINE_MS", 25_000);
+  const req: CompletionRequest = { ...input, ...(userKey ? { geminiKey: userKey } : {}), deadline: input.deadline ?? Date.now() + deadlineMs };
+  const scrub = (t: string) => (userKey ? t.split(userKey).join("[key]") : t);
+  const chain: ProviderId[] = userKey ? ["gemini"] : configuredProviders();
   if (!chain.length) throw new Error("No AI provider key is set.");
   const skipped: string[] = [];
   for (const id of chain) {
     try {
-      return await runProvider(id, req, skipped);
+      const done = await runProvider(id, req, skipped);
+      return { ...done, skipped: done.skipped.map(scrub) };
     } catch {
       /* try next provider */
     }
   }
-  throw new Error(skipped.slice(-3).join(" | ") || "All AI providers failed.");
+  throw new Error(scrub(skipped.slice(-3).join(" | ")) || "All AI providers failed.");
 }

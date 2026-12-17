@@ -1,12 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { aiHeaders } from "@/lib/client-key";
+import PasteResult, { type SandboxResult } from "./PasteResult";
 
-export default function PasteBox({ creators, live }: { creators: { id: string; name: string }[]; live: boolean }) {
+export default function PasteBox({ creators, live, sandbox }: { creators: { id: string; name: string }[]; live: boolean; sandbox: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [result, setResult] = useState<SandboxResult | null>(null);
   const [f, setF] = useState({ creatorId: creators[0]?.id ?? "", fromName: "", fromAddress: "", replyTo: "", subject: "", attachments: "", body: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -15,8 +18,9 @@ export default function PasteBox({ creators, live }: { creators: { id: string; n
     setBusy(true);
     setErr("");
     try {
-      const res = await fetch("/api/paste", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
+      const res = await fetch("/api/paste", { method: "POST", headers: aiHeaders(), body: JSON.stringify(f) });
       const j = await res.json();
+      if (j.sandbox) return setResult(j);
       if (!res.ok) throw new Error(j.error ?? "Failed");
       router.push(`/inbox/${j.id}`);
     } catch (e2) {
@@ -33,7 +37,7 @@ export default function PasteBox({ creators, live }: { creators: { id: string; n
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span>
           <span className="text-base font-extrabold">Analyse a new email</span>
-          <span className="ml-2 text-sm text-muted">Paste a made-up email and Hemi {live ? "analyses it live with AI" : "saves it, but demo mode cannot judge it reliably and writes no reply"}.</span>
+          <span className="ml-2 text-sm text-muted">Paste a made-up email and Hemi {live ? "analyses it live with AI" : "runs only its safety checks (no AI is available), writes no reply and cannot judge it reliably"}.{sandbox && " In the sandbox nothing you paste is stored."}</span>
         </span>
         <span className="text-muted" aria-hidden>{open ? "−" : "+"}</span>
       </button>
@@ -53,6 +57,7 @@ export default function PasteBox({ creators, live }: { creators: { id: string; n
           </div>
         </form>
       )}
+      {open && result && <PasteResult r={result} />}
     </section>
   );
 }

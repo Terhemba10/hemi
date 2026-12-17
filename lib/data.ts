@@ -66,7 +66,8 @@ export function dataSourceLabel(): string {
 }
 
 import { analyzeOffline, analyzeUnjudged, hasApiKey } from "./pipeline";
-import { getLiveAnalyses, getPasted, getSettings } from "./store";
+import { getAnalyses, getPasted, getSettings } from "./store";
+import type { Viewer } from "./viewer";
 
 export interface Row {
   email: Email;
@@ -75,24 +76,24 @@ export interface Row {
 }
 
 /**
- * Everything the UI needs, in one call.
- * - With an API key: results come from live Claude analyses (cached in data/runtime).
- * - Without a key (demo mode): results come from the saved sample results.
+ * Everything the UI needs for one viewer, in one call.
+ * Results come from the database: AI results (the cache) win over the saved offline results of the sample emails.
  */
-export function getRows(): Row[] {
-  const live = getLiveAnalyses();
+export async function getRows(v: Viewer): Promise<Row[]> {
+  const [analyses, pasted, settings] = await Promise.all([getAnalyses(v), getPasted(v), getSettings(v)]);
   const saved = new Map(getSavedDemoAnalyses().map((a) => [a.emailId, a]));
-  const settings = getSettings();
   const brands = getBrands();
   const now = getNow();
-  return [...getEmails(), ...getPasted()].map((email) => {
+  return [...getEmails(), ...pasted].map((email) => {
     const creator = getCreator(email.creatorId)!;
-    let analysis: Analysis | null = live[email.id] ?? null;
-    if (!analysis && !hasApiKey())
-      analysis = email.pasted ? analyzeUnjudged(email, creator, brands, now) : (saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, now));
+    let analysis: Analysis | null = analyses[email.id] ?? null;
+    if (!analysis) {
+      if (email.pasted) analysis = hasApiKey() ? null : analyzeUnjudged(email, creator, brands, now);
+      else analysis = saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, now);
+    }
     return { email, creator, analysis };
   });
 }
 
-/** Sample emails plus any the user pasted in. */
-export const getAllEmails = (): Email[] => [...getEmails(), ...getPasted()];
+/** Sample emails plus this viewer's pasted ones. */
+export const getAllEmails = async (v: Viewer): Promise<Email[]> => [...getEmails(), ...(await getPasted(v))];

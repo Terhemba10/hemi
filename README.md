@@ -27,13 +27,33 @@ Providers are tried in that order; the next is used only when the one before fai
 
 `.env.local` is git-ignored. Keys are only read on the server and are never sent to the browser; error messages are scrubbed of key values. Every result shows which provider and model produced it.
 
-**Free-tier limits.** Requests go through a per-provider queue (spaced starts, limited concurrency). 429 and 5xx answers are retried with backoff, honouring `Retry-After`. A model that just failed is skipped for 90 seconds. Each email is analysed once: live results are cached in `data/runtime/analyses.json`. Tuning knobs are listed in `.env.example`. Note: on a free Gemini key, `gemini-3.8-flash` allowed only 20 requests a day when tested, so most results came from the fallback model.
+**Free-tier limits.** Requests go through a per-provider queue (spaced starts, limited concurrency). 429 and 5xx answers are retried with backoff, honouring `Retry-After`. A model that just failed is skipped for 90 seconds. Each email is analysed once: live results are cached in the database. Tuning knobs are listed in `.env.example`. Note: on a free Gemini key, `gemini-3.8-flash` allowed only 20 requests a day when tested, so most results came from the fallback model.
 
 Run the real AI over the samples (or any emails file) from the command line with `npm run live:samples` or `npm run live:samples -- data/new-emails.json`.
 
 Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:generate` (rebuilds the saved demo results).
 
 > Tip: this folder sits inside OneDrive. `node_modules` has thousands of small files that OneDrive will try to sync. Move the project to a plain folder such as `C:\dev\hemi`, or pause OneDrive syncing, for a faster install.
+
+## Deploy (Vercel + Neon, both free tiers)
+
+Hemi is a Next.js app. State (drafts, approvals, settings, cached AI results, users, sessions, usage counters) lives in Postgres. The 25 made-up emails, creators and brands stay as bundled JSON files.
+
+1. **Database.** Create a free Neon project. Copy its pooled connection string into `DATABASE_URL` (Vercel environment variable; locally in `.env.local`). Never commit it.
+2. **Migrate and seed.** `npm run db:migrate` then `npm run db:seed` (reads `DATABASE_URL` from `.env.local`, never prints it). Migrations are plain SQL in `db/migrations/`. The seed loads the saved results of the made-up emails.
+3. **Vercel.** Import the repo (or run `npx vercel`), add the variables from `.env.example` (at least `DATABASE_URL`, `GEMINI_API_KEY`, `APP_URL`, `IP_HASH_SALT`), deploy.
+4. **Sign-in (optional).** Google: create a Web OAuth client, redirect URI `<APP_URL>/api/auth/google/callback`, set `GOOGLE_CLIENT_ID/SECRET`. Email link: `RESEND_API_KEY` and `EMAIL_FROM` (without a verified domain Resend only emails the account owner). The sandbox works with none of this.
+5. **Preview protection.** Vercel may put Deployment Protection on previews; turn it off under Settings > Deployment Protection if you want the preview public.
+
+Without `DATABASE_URL`, local development uses a built-in in-memory Postgres (PGlite), migrated and seeded on start. Production refuses to start without `DATABASE_URL`.
+
+### Sandbox, accounts, limits, privacy
+
+- **Try the sandbox** needs no sign-in (anonymous cookie, made-up data only). Pasted emails there are analysed and returned to the page, never stored. Signed-in users keep drafts and pasted emails in their own workspace.
+- **Cost protection.** Daily (UTC) atomic counters: per visitor (`LIMIT_VISITOR_DAILY`, 8), per IP (25, stored as a salted hash) and global (200). When a cap is hit the app says so, keeps showing saved results and offers **Use my own Gemini key** (kept in the browser tab's session storage, sent per request, never stored or logged).
+- **Abuse protection.** Every API route checks same-origin, requires JSON, limits body size and limits requests per IP per minute. Security headers (CSP, HSTS, frame, referrer, permissions) are set in `next.config.mjs`. One AI call is capped at 25 s so a request stays inside Vercel's limit.
+- **Privacy.** See the in-app Privacy page. The free Gemini tier may use content to improve Google's products, so use made-up emails.
+- **Owner mode.** Off unless `OWNER_GMAIL_ENABLED=true`. Read-only Gmail (`gmail.readonly`), only GET requests, only messages labelled "Hemi test", only for the signed-in `OWNER_EMAIL`. Google has no per-label scope, so the label limit is enforced in code. Get the token with `npm run gmail:auth` (written to `.env.local`, never printed; it expires after 7 days while your Google app is in Testing).
 
 ## Labels and safety rules
 
@@ -90,10 +110,10 @@ email ──► detectSignals()  (lib/signals.ts, always runs, plain code)
 
 ## Data
 
-Everything is a local JSON file; there is no database or login.
+The made-up emails, creators and brands are JSON files; everything the user changes is in Postgres (see Deploy).
 
 - `data/emails.json` (25 made-up emails incl. tricky cases), `data/creators.json` (5), `data/brands.json` (14 brands and one agency), `data/meta.json`.
-- `data/runtime/` (git-ignored) holds your drafts, settings and live AI results.
+- `data/runtime/` (git-ignored) now only holds logs and reports from `npm run live:samples`.
 - The sample data uses a fixed pretend "now" (`data/meta.json`) so waiting times look the same every day.
 
 **To plug in an official starter kit or a real mailbox, change only `lib/data.ts`.** It is the only module that loads emails, creators and brands. If a kit ships a README, follow it and generate its answers file (for example `arena/answers.json`) by running the real pipeline: call `analyzeOffline` or `analyzeLive` from `lib/pipeline.ts` for each email and write the kit's format. No starter kit was present when this was built, so nothing like that exists yet.
@@ -104,7 +124,7 @@ Everything is a local JSON file; there is no database or login.
 
 ## Tests
 
-`npm test` runs 102 tests: classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, the Needs checking label and its safe draft, precise injection detection, date and money formats, demo mode on new emails, exact-value repair, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
+`npm test` runs the tests below plus database, accounts, limits, abuse-guard, own-key and Gmail tests (in-memory Postgres, no network): classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, the Needs checking label and its safe draft, precise injection detection, date and money formats, demo mode on new emails, exact-value repair, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
 
 ## AI tools used
 

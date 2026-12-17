@@ -1,58 +1,55 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { aiHeaders } from "@/lib/client-key";
 
-interface Status {
-  running: boolean;
-  total: number;
-  done: number;
-  failed: number;
-  errors: string[];
-}
-
-/** Starts a background AI run and shows progress. Each email is analysed once; cached ones are skipped. */
-export default function RunButton({ emailId, label, force }: { emailId?: string; label: string; force?: boolean }) {
+/**
+ * Analyses emails with AI one request at a time (serverless friendly). Already-analysed emails are free (cached).
+ * Stops with a clear message when a daily limit is reached; saved results stay on screen.
+ */
+export default function RunButton({ emailIds, label }: { emailIds: string[]; label: string }) {
   const router = useRouter();
-  const [st, setSt] = useState<Status | null>(null);
-  const [err, setErr] = useState("");
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => stop, []);
-
-  async function poll() {
-    const j = (await (await fetch("/api/analyze")).json()) as Status;
-    setSt(j);
-    router.refresh();
-    if (!j.running) stop();
-  }
+  const [prog, setProg] = useState<{ done: number; total: number; failed: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; capped: boolean } | null>(null);
 
   async function run() {
-    setErr("");
-    const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ emailId, force }) });
-    const j = await res.json();
-    if (!res.ok) return setErr(j.error ?? "Failed");
-    setSt(j);
-    stop();
-    timer.current = setInterval(poll, 2500);
+    setBusy(true);
+    setMsg(null);
+    let done = 0;
+    let failed = 0;
+    setProg({ done, total: emailIds.length, failed });
+    for (const emailId of emailIds) {
+      const res = await fetch("/api/analyze", { method: "POST", headers: aiHeaders(), body: JSON.stringify({ emailId }) }).catch(() => null);
+      const j = res ? await res.json().catch(() => ({})) : { error: "Network error." };
+      if (res?.ok) done++;
+      else if (res?.status === 429 && j.capped) {
+        setMsg({ text: j.error, capped: true });
+        break;
+      } else {
+        failed++;
+        setMsg({ text: j.error ?? "Failed", capped: false });
+        if (res?.status === 503 || res?.status === 401) break;
+      }
+      setProg({ done, total: emailIds.length, failed });
+      router.refresh();
+    }
+    setProg({ done, total: emailIds.length, failed });
+    setBusy(false);
+    router.refresh();
   }
 
-  const busy = !!st?.running;
   return (
-    <span className="inline-flex flex-col items-start gap-1">
-      <button className="btn btn-primary" onClick={run} disabled={busy}>
-        {busy ? `Analysing ${st!.done}/${st!.total}…` : label}
+    <span className="inline-flex max-w-xl flex-col items-start gap-1">
+      <button className="btn btn-primary" onClick={run} disabled={busy || emailIds.length === 0}>
+        {busy && prog ? `Analysing ${prog.done + prog.failed}/${prog.total}…` : label}
       </button>
-      {st && !st.running && st.total > 0 && (
-        <span role="status" className="text-xs text-muted">
-          Done: {st.total - st.failed} analysed{st.failed ? `, ${st.failed} failed` : ""}.
+      {prog && !busy && <span role="status" className="text-xs text-muted">Done: {prog.done} analysed{prog.failed ? `, ${prog.failed} failed` : ""}.</span>}
+      {msg && (
+        <span role="alert" className={`rounded-lg px-3 py-2 text-sm ${msg.capped ? "border border-accent/60 bg-accent/15 text-ink dark:text-amber-100" : "text-red-600 dark:text-red-300"}`}>
+          {msg.capped && <b>Daily limit reached. </b>}{msg.text}
         </span>
       )}
-      {st && st.errors.length > 0 && <span role="alert" className="max-w-md text-xs text-red-600 dark:text-red-300">{st.errors[0]}</span>}
-      {err && <span role="alert" className="text-xs text-red-600 dark:text-red-300">{err}</span>}
     </span>
   );
 }
