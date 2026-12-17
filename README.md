@@ -114,7 +114,7 @@ Everything is a local JSON file; there is no database or login.
 ## Limits (read this)
 
 - Gemini has been run live (all 25 samples and 10 extra emails). Groq and Claude are tested only with mocks so far.
-- The 10 extra emails in `data/new-emails.json` showed mistakes that were then fixed (Needs checking label, injection rule, warnings, date and money formats, demo mode). A second, blind set is in `data/eval-emails.json` with expected answers in `data/eval-expected.json`, written before it was run. The most recent honest results are in the project owner's report.
+- The 10 extra emails in `data/new-emails.json` showed mistakes that were then fixed (Needs checking label, injection rule, warnings, date and money formats, demo mode). A second, blind set (15 emails, `data/eval-emails.json`) had its expected answers committed in `data/eval-expected.json` before the first run. Live Gemini (all answered by `gemini-3.5-flash-lite`, because `gemini-3.8-flash` had hit its free daily cap) got **14 of 15 labels** right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said a PDF brief was "password-protected" (Hemi's own password check fires on that word); one hidden-instruction block is listed twice in the warning; a reply draft said the creator "is indeed available"; and "April launch" was read as a deadline. These were not fixed, so the results stay honest.
 - Offline rules were tuned on the 25 sample emails. They will not generalise to arbitrary real mail; that is what live AI mode is for.
 - No real email connection. Emails are JSON files, and nothing is sent.
 - Domain checks use the last two labels of a domain, so suffixes like `.co.uk` are not understood.
