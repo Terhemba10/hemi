@@ -1,0 +1,92 @@
+[
+  {
+    "name": "GlowLab",
+    "domain": "glowlab.com",
+    "kind": "brand",
+    "category": "Skincare"
+  },
+  {
+    "name": "Nordwind Outdoors",
+    "domain": "nordwindoutdoors.com",
+    "kind": "brand",
+    "category": "Outdoor gear"
+  },
+  {
+    "name": "PixelForge Peripherals",
+    "domain": "pixelforge.gg",
+    "kind": "brand",
+    "category": "Gaming hardware"
+  },
+  {
+    "name": "Fresco Kitchen",
+    "domain": "frescokitchen.com",
+    "kind": "brand",
+    "category": "Meal kits"
+  },
+  {
+    "name": "StrideRight",
+    "domain": "strideright.com",
+    "kind": "brand",
+    "category": "Running shoes"
+  },
+  {
+    "name": "Hearth & Home",
+    "domain": "hearthandhome.co",
+    "kind": "brand",
+    "category": "Home goods"
+  },
+  {
+    "name": "Lumière Cosmetics",
+    "domain": "lumierecosmetics.com",
+    "kind": "brand",
+    "category": "Cosmetics"
+  },
+  {
+    "name": "Brightside Media",
+    "domain": "brightsidemedia.co",
+    "kind": "agency",
+    "category": "Influencer agency"
+  },
+  {
+    "name": "Tidewell Tea",
+    "domain": "tidewelltea.com",
+    "kind": "brand",
+    "category": "Tea"
+  },
+  {
+    "name": "Kite Mobile",
+    "domain": "kitemobile.app",
+    "kind": "brand",
+    "category": "Mobile app"
+  },
+  {
+    "name": "Verdant Pet Co",
+    "domain": "verdantpet.com",
+    "kind": "brand",
+    "category": "Pet care"
+  },
+  {
+    "name": "Summit Gear",
+    "domain": "summitgear.com",
+    "kind": "brand",
+    "category": "Outdoor apparel"
+  },
+  {
+    "name": "Nike",
+    "domain": "nike.com",
+    "kind": "brand",
+    "category": "Sportswear"
+  },
+  {
+    "name": "Orchid Labs",
+    "domain": "orchidlabs.io",
+    "kind": "brand",
+    "category": "Unknown"
+  },
+  {
+    "name": "Cedar Studios",
+    "domain": "cedarstudios.co",
+    "kind": "brand",
+    "category": "Creative studio"
+  }
+]

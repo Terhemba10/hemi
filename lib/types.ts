@@ -1,0 +1,90 @@
+export type Label = "Real deal" | "Spam" | "Scam" | "Unclear";
+export const LABELS: Label[] = ["Real deal", "Spam", "Scam", "Unclear"];
+
+export interface Creator {
+  id: string;
+  name: string;
+  handle: string;
+  niche: string;
+  platforms: string[];
+  followers: number;
+  minRate: number;
+  email: string;
+  bio: string;
+  color: string;
+}
+
+export interface Brand {
+  name: string;
+  domain: string;
+  kind: "brand" | "agency";
+  category: string;
+}
+
+export interface Email {
+  id: string;
+  creatorId: string;
+  from: { name: string; address: string };
+  replyTo: string | null;
+  subject: string;
+  receivedAt: string; // ISO
+  attachments: string[]; // file NAMES only. Hemi never opens them.
+  body: string;
+}
+
+export const DEAL_FIELDS = ["brand", "contact", "budget", "deliverables", "deadline", "usageRights"] as const;
+export type DealFieldKey = (typeof DEAL_FIELDS)[number];
+
+export const DEAL_FIELD_LABELS: Record<DealFieldKey, string> = {
+  brand: "Brand",
+  contact: "Contact",
+  budget: "Budget",
+  deliverables: "Deliverables",
+  deadline: "Deadline",
+  usageRights: "Usage rights",
+};
+
+/** One extracted value. `value` is null when the email does not say. `quote` is the exact email text it came from. */
+export interface DealField {
+  value: string | null;
+  quote: string | null;
+}
+export type Deal = Record<DealFieldKey, DealField>;
+
+export type Severity = "high" | "medium" | "low";
+export interface ScamSign {
+  code: string;
+  severity: Severity;
+  title: string;
+  /** The exact text, address or file name that triggered the sign. */
+  evidence: string;
+}
+
+export type AnalysisSource = "claude" | "demo-saved" | "demo-rules";
+
+export interface Analysis {
+  emailId: string;
+  label: Label;
+  confidence: number; // 0-100
+  reason: string;
+  signs: ScamSign[];
+  deal: Deal;
+  /** Suggested reply. Always null for Scam and Spam. */
+  draft: string | null;
+  source: AnalysisSource;
+  analyzedAt: string;
+  notes: string[]; // e.g. "Ignored instructions found inside the email"
+}
+
+export interface DraftState {
+  emailId: string;
+  text: string;
+  status: "draft" | "approved";
+  updatedAt: string;
+}
+
+export interface Settings {
+  managerName: string;
+  agencyName: string;
+  signature: string;
+}

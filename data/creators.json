@@ -1,0 +1,78 @@
+[
+  {
+    "id": "maya",
+    "name": "Maya Okafor",
+    "handle": "@mayaglows",
+    "niche": "Beauty & skincare",
+    "platforms": [
+      "Instagram",
+      "TikTok"
+    ],
+    "followers": 412000,
+    "minRate": 2500,
+    "email": "maya@okaforcreative.example",
+    "bio": "Skincare routines and honest product breakdowns. Audience is 78% women aged 18-34.",
+    "color": "#6D5EF6"
+  },
+  {
+    "id": "leo",
+    "name": "Leo Park",
+    "handle": "@leoleveling",
+    "niche": "Gaming & tech",
+    "platforms": [
+      "YouTube",
+      "Twitch"
+    ],
+    "followers": 880000,
+    "minRate": 6000,
+    "email": "leo@leoparkmedia.example",
+    "bio": "Gear reviews, indie game deep-dives and weekly streams.",
+    "color": "#3B2BC4"
+  },
+  {
+    "id": "sofia",
+    "name": "Sofia Reyes",
+    "handle": "@sofiasalta",
+    "niche": "Food & travel",
+    "platforms": [
+      "TikTok",
+      "Instagram"
+    ],
+    "followers": 230000,
+    "minRate": 1800,
+    "email": "sofia@sofiasalta.example",
+    "bio": "Street food, home recipes and budget travel across Latin America.",
+    "color": "#E8590C"
+  },
+  {
+    "id": "jordan",
+    "name": "Jordan Ellis",
+    "handle": "@jordanruns",
+    "niche": "Fitness & running",
+    "platforms": [
+      "YouTube",
+      "Instagram",
+      "TikTok"
+    ],
+    "followers": 150000,
+    "minRate": 1200,
+    "email": "jordan@jordanruns.example",
+    "bio": "Marathon training plans, shoe reviews and trail running vlogs.",
+    "color": "#0CA678"
+  },
+  {
+    "id": "amara",
+    "name": "Amara Nwosu",
+    "handle": "@amaranests",
+    "niche": "Home & family lifestyle",
+    "platforms": [
+      "Instagram",
+      "Pinterest"
+    ],
+    "followers": 95000,
+    "minRate": 900,
+    "email": "amara@amaranests.example",
+    "bio": "Small-space home ideas, parenting and pets.",
+    "color": "#D6336C"
+  }
+]
