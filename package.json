@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "demo:generate": "tsx scripts/generate-demo.ts"
+    "demo:generate": "tsx scripts/generate-demo.ts",
+    "live:samples": "tsx --conditions react-server scripts/run-live.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

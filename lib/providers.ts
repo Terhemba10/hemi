@@ -33,7 +33,7 @@ const num = (k: string, d: number) => (env(k) && !Number.isNaN(+env(k)) ? +env(k
 export const PROVIDER_LABEL: Record<ProviderId, string> = { gemini: "Gemini", groq: "Groq", claude: "Claude" };
 
 export function modelsFor(id: ProviderId): string[] {
-  if (id === "gemini") return [...new Set([env("GEMINI_MODEL") || "gemini-3.8-flash", env("GEMINI_FALLBACK_MODEL") || "gemini-3.6-flash"])];
+  if (id === "gemini") return [...new Set([env("GEMINI_MODEL") || "gemini-3.8-flash", env("GEMINI_FALLBACK_MODEL") || "gemini-3.5-flash-lite"])];
   if (id === "groq") return [env("GROQ_MODEL") || "openai/gpt-oss-120b"];
   return [env("HEMI_MODEL") || env("CLAUDE_MODEL") || "claude-sonnet-5-5"];
 }
@@ -131,14 +131,20 @@ async function callClaude(req: CompletionRequest, model: string): Promise<string
 
 const CALLERS = { gemini: callGemini, groq: callGroq, claude: callClaude } as const;
 
+/** Models that just failed with an overload/rate error are skipped for a while, so one busy model does not slow every email. */
+const cooldown = new Map<string, number>();
+export const resetCooldowns = () => cooldown.clear();
+
 /** Tries the provider's models in order (each with retries). */
 async function runProvider(id: ProviderId, req: CompletionRequest, skipped: string[]): Promise<Completion> {
   return schedule(id, async () => {
     let lastErr: unknown;
-    for (const model of modelsFor(id)) {
+    const all = modelsFor(id);
+    const fresh = all.filter((m) => (cooldown.get(`${id}:${m}`) ?? 0) < Date.now());
+    for (const model of fresh.length ? fresh : all) {
       try {
         const text = await withRetry(() => CALLERS[id](req, model), {
-          retries: num("AI_MAX_RETRIES", 3),
+          retries: num("AI_MAX_RETRIES", 2),
           baseMs: num("AI_RETRY_BASE_MS", 2000),
           maxMs: 45_000,
           onRetry: (n, e, wait) => skipped.push(`${PROVIDER_LABEL[id]} ${model}: retry ${n} after ${redact((e as Error).message).slice(0, 80)} (waited ${Math.round(wait / 1000)}s)`),
@@ -146,6 +152,7 @@ async function runProvider(id: ProviderId, req: CompletionRequest, skipped: stri
         return { text, provider: id, model, skipped };
       } catch (err) {
         lastErr = err;
+        if (all.length > 1 && (err instanceof HttpError ? err.status === 429 || err.status >= 500 : false)) cooldown.set(`${id}:${model}`, Date.now() + num("AI_COOLDOWN_MS", 90_000));
         skipped.push(redact(`${PROVIDER_LABEL[id]} ${model} failed: ${(err as Error).message}`).slice(0, 220));
         if (err instanceof HttpError && (err.status === 401 || err.status === 403)) break; // key problem, other models won't help
       }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { complete, configuredProviders, modelsFor, redact, setFetchForTests } from "@/lib/providers";
+import { complete, configuredProviders, modelsFor, redact, resetCooldowns, setFetchForTests } from "@/lib/providers";
 import { HttpError, parseRetryAfterMs, withRetry } from "@/lib/retry";
 import { schedule } from "@/lib/queue";
 import { hasApiKey } from "@/lib/pipeline";
@@ -14,6 +14,7 @@ const fail = (status: number, msg = "nope", headers: Record<string, string> = {}
 
 const saved = { ...process.env };
 beforeEach(() => {
+  resetCooldowns();
   for (const k of ["GEMINI_API_KEY", "GROQ_API_KEY", "ANTHROPIC_API_KEY", "AI_PRIMARY", "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "GROQ_MODEL"]) delete process.env[k];
   Object.assign(process.env, { AI_RETRY_BASE_MS: "0", GEMINI_MIN_INTERVAL_MS: "0", GROQ_MIN_INTERVAL_MS: "0", CLAUDE_MIN_INTERVAL_MS: "0" });
 });
@@ -85,7 +86,7 @@ describe("Gemini", () => {
     const f = vi.fn(async (_u: string, init: RequestInit) => (JSON.parse(init.body as string).model === "gemini-3.8-flash" ? fail(503, "high demand") : geminiOk("ok")));
     setFetchForTests(f as unknown as typeof fetch);
     const c = await complete(REQ);
-    expect(c.model).toBe("gemini-3.6-flash");
+    expect(c.model).toBe("gemini-3.5-flash-lite");
     expect(c.skipped.join(" ")).toMatch(/gemini-3\.8-flash failed/);
   });
 
@@ -180,5 +181,18 @@ describe("secrets", () => {
     const out = redact(`bad ${GKEY} and ${QKEY}`);
     expect(out).not.toContain(GKEY);
     expect(out).not.toContain(QKEY);
+  });
+});
+
+describe("overloaded model cooldown", () => {
+  it("skips a model that just failed, so later emails go straight to the working one", async () => {
+    process.env.GEMINI_API_KEY = GKEY;
+    const f = vi.fn(async (_u: string, init: RequestInit) => (JSON.parse(init.body as string).model === "gemini-3.8-flash" ? fail(503) : geminiOk("ok")));
+    setFetchForTests(f as unknown as typeof fetch);
+    await complete(REQ);
+    const callsAfterFirst = f.mock.calls.length;
+    const second = await complete(REQ);
+    expect(second.model).toBe("gemini-3.5-flash-lite");
+    expect(f.mock.calls.length - callsAfterFirst).toBe(1); // no more calls to the busy model
   });
 });

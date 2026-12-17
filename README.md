@@ -15,13 +15,21 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-Without an API key Hemi starts in **demo mode** (a yellow banner says so). To use the real AI:
+**Demo mode applies only when no provider key is set** (a yellow banner says so). To use real AI, copy `.env.example` to `.env.local` and fill in any of:
 
-1. Copy `.env.example` to `.env.local`.
-2. Put your key in it: `ANTHROPIC_API_KEY=sk-ant-...`
-3. Restart `npm run dev`, open the Inbox and click **Analyse N new emails**.
+| Key | Provider | Model | Role |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | Google Gemini | `gemini-3.8-flash` (falls back to `gemini-3.5-flash-lite` when overloaded or rate-limited) | **default** |
+| `GROQ_API_KEY` | Groq | `openai/gpt-oss-120b` | optional fallback, used only if the key is set |
+| `ANTHROPIC_API_KEY` | Anthropic Claude | `claude-sonnet-5-5` | optional |
 
-`.env.local` is git-ignored. The key is only read on the server (`lib/ai.ts` imports `server-only`) and is never sent to the browser. Optional: `HEMI_MODEL` overrides the model (default `claude-sonnet-5-5`).
+Providers are tried in that order; the next is used only when the one before fails after its retries. `AI_PRIMARY=groq` (or `claude`) changes who goes first. Then restart `npm run dev`, open the Inbox and click **Analyse N new emails**, or open **Analyse a new email** to paste a made-up email and analyse it live.
+
+`.env.local` is git-ignored. Keys are only read on the server and are never sent to the browser; error messages are scrubbed of key values. Every result shows which provider and model produced it.
+
+**Free-tier limits.** Requests go through a per-provider queue (spaced starts, limited concurrency). 429 and 5xx answers are retried with backoff, honouring `Retry-After`. A model that just failed is skipped for 90 seconds. Each email is analysed once: live results are cached in `data/runtime/analyses.json`. Tuning knobs are listed in `.env.example`. Note: on a free Gemini key, `gemini-3.8-flash` allowed only 20 requests a day when tested, so most results came from the fallback model.
+
+Run the real AI over the samples (or any emails file) from the command line with `npm run live:samples` or `npm run live:samples -- data/new-emails.json`.
 
 Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:generate` (rebuilds the saved demo results).
 
@@ -82,16 +90,17 @@ Everything is a local JSON file; there is no database or login.
 
 ## Tests
 
-`npm test` runs 59 tests: classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, and the live Claude path with the SDK mocked (prompt wrapping, fallbacks).
+`npm test` runs 81 tests: classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
 
 ## AI tools used
 
-- **Claude API** (`@anthropic-ai/sdk`), server side only: one call to classify and extract, one to write the draft.
+- **Gemini** (Interactions API, `gemini-3.8-flash` / `gemini-3.5-flash-lite`), **Groq** (`openai/gpt-oss-120b`) and **Claude** (`@anthropic-ai/sdk`), all server side only: one call to classify and extract, one to write the draft.
 - **Claude Code** wrote this codebase, including the tests, under the project owner's direction.
 
 ## Limits (read this)
 
-- The live Claude path has **not** been run against the real API in this repo (no key was available); it is tested only with a mocked SDK. Check the default model name against your account.
+- Gemini has been run live (all 25 samples and 10 extra emails). Groq and Claude are tested only with mocks so far.
+- Live results from the 10 extra emails (`data/new-emails.json`) showed real mistakes: a legitimate bank-details request marked Scam, a legitimate "please disregard the instructions in my earlier brief" marked Scam by Hemi's own rule, a polite hidden injection that was not flagged as a sign, non-dollar budgets and numeric dates (`12/28`, `15 de enero`) that the priority score cannot read, and several scams that the offline demo rules miss. See the project owner's report for details.
 - Offline rules were tuned on the 25 sample emails. They will not generalise to arbitrary real mail; that is what live AI mode is for.
 - No real email connection. Emails are JSON files, and nothing is sent.
 - Domain checks use the last two labels of a domain, so suffixes like `.co.uk` are not understood.
