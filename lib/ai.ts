@@ -5,7 +5,8 @@ import type { Creator, Deal, Email, ScamSign, Settings } from "./types";
 import { missingFields } from "./parse";
 
 /** Server-only. The key comes from ANTHROPIC_API_KEY (.env.local) and never reaches the browser. */
-export const MODEL = process.env.HEMI_MODEL || "claude-sonnet-5-5";
+import { MODEL } from "./model";
+export { MODEL };
 
 let client: Anthropic | null = null;
 const getClient = () => (client ??= new Anthropic());
