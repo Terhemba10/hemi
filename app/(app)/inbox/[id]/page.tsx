@@ -33,7 +33,10 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <Link href="/inbox" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-fg">← Back to inbox</Link>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Link href="/inbox" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-fg">← Back to inbox</Link>
+        {isUser(viewer) && email.pasted && <DeleteEmailButton emailId={email.id} />}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         {/* Email, shown as plain text */}
@@ -66,7 +69,6 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
                 <LabelBadge label={null} big />
                 <p className="text-muted">Hemi has not looked at this email yet.</p>
                 {isUser(viewer) && hasApiKey() && (!isFreePlan() || (await getProfile(viewer))?.consentAt) && <RunButton emailIds={[email.id]} label="Analyse with AI" />}
-                {isUser(viewer) && email.pasted && <DeleteEmailButton emailId={email.id} />}
               </div>
             ) : (
               <>

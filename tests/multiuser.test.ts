@@ -15,6 +15,7 @@ import { getEmails } from "@/lib/data";
 import { getAnalyses, getDrafts, getOwnEmail, getPasted, getProfile, saveAnalysis, savePasted } from "@/lib/store";
 import { getRows } from "@/lib/data";
 import { POST as samplesRoute } from "@/app/api/samples/route";
+import { DELETE as wipeAll } from "@/app/api/emails/route";
 import { POST as analyze } from "@/app/api/analyze/route";
 import { POST as paste } from "@/app/api/paste/route";
 import { DELETE as delDraft, POST as saveDraftRoute } from "@/app/api/drafts/route";
@@ -291,5 +292,76 @@ describe("clean start: real accounts show only their own data", () => {
     expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(401);
     state.demo = true;
     expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(403);
+  });
+});
+
+describe("deleting emails", () => {
+  const view = (U: { id: string; email: string }) => ({ kind: "user" as const, id: U.id, email: U.email });
+  const del = (id: string) => delEmail(req("DELETE", `/api/emails/${id}`), ctx(id));
+  const count = async (t: string, col: string, U: { id: string }) => (await (await db()).query(`SELECT 1 FROM ${t} WHERE user_id=$1 AND ${col} LIKE 'p-%'`, [U.id])).length;
+
+  async function withData(U: { id: string; email: string; token: string }, n: string) {
+    as(U);
+    const id = await addOwn(U, n);
+    await saveAnalysis(view(U), fakeLive(id));
+    expect((await saveDraftRoute(req("POST", "/api/drafts", { emailId: id, text: "draft for " + n, status: "draft" }))).status).toBe(200);
+    return id;
+  }
+
+  it("the owner deletes an email and its result and draft are removed too, then it is gone", async () => {
+    const A = await signUp("del-a@x.com", { consent: true });
+    const id = await withData(A, "d1");
+    expect(await count("user_emails", "id", A)).toBe(1);
+    expect(await count("user_analyses", "email_id", A)).toBe(1);
+    expect(await count("drafts", "email_id", A)).toBe(1);
+    expect((await del(id)).status).toBe(200);
+    expect(await count("user_emails", "id", A)).toBe(0);
+    expect(await count("user_analyses", "email_id", A)).toBe(0);
+    expect(await count("drafts", "email_id", A)).toBe(0);
+    expect((await getEmail(req("GET", `/api/emails/${id}`), ctx(id))).status).toBe(404);
+    expect((await del(id)).status).toBe(404); // second delete: already gone
+    expect(await getRows(view(A))).toEqual([]);
+  });
+
+  it("another user gets 404 and nothing is removed", async () => {
+    const A = await signUp("del-owner@x.com", { consent: true }), B = await signUp("del-other@x.com", { consent: true });
+    const id = await withData(A, "d2");
+    as(B);
+    expect((await del(id)).status).toBe(404);
+    expect((await del("p-doesnotexist")).status).toBe(404); // same answer as a missing id
+    expect(await count("user_emails", "id", A)).toBe(1);
+    expect(await count("user_analyses", "email_id", A)).toBe(1);
+    expect(await count("drafts", "email_id", A)).toBe(1);
+  });
+
+  it("signed-out visitors and the demo can not delete (401 / 403)", async () => {
+    const A = await signUp("del-auth@x.com");
+    const id = await withData(A, "d3");
+    as(null);
+    expect((await del(id)).status).toBe(401);
+    state.demo = true;
+    expect((await del(id)).status).toBe(403);
+    expect(await count("user_emails", "id", A)).toBe(1);
+  });
+
+  it("Delete all my emails removes only the caller's emails, results and drafts; the account and settings stay", async () => {
+    const A = await signUp("wipe-a@x.com", { consent: true }), B = await signUp("wipe-b@x.com", { consent: true });
+    await withData(A, "w1");
+    await withData(A, "w2");
+    await withData(B, "w3");
+    as(A);
+    await settingsRoute(req("POST", "/api/settings", { managerName: "Keep Me", agencyName: "", signature: "k" }));
+    const r = await wipeAll(req("DELETE", "/api/emails"));
+    expect(r.status).toBe(200);
+    expect((await r.json()).deleted).toBe(2);
+    for (const [t, c] of [["user_emails", "id"], ["user_analyses", "email_id"], ["drafts", "email_id"]] as const) {
+      expect(await count(t, c, A), t).toBe(0);
+      expect(await count(t, c, B), `${t} (other user)`).toBe(1);
+    }
+    expect((await (await db()).query("SELECT 1 FROM users WHERE id=$1", [A.id])).length).toBe(1);
+    expect((await (await db()).query("SELECT 1 FROM settings WHERE user_id=$1", [A.id])).length).toBe(1);
+    expect((await getProfile(view(A)))?.consentAt).toBeTruthy();
+    state.demo = true; state.cookie = "";
+    expect((await wipeAll(req("DELETE", "/api/emails"))).status).toBe(403);
   });
 });

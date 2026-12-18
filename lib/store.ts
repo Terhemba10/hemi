@@ -153,6 +153,16 @@ export async function deleteEmail(v: Viewer, id: string): Promise<boolean> {
   return r.length > 0;
 }
 
+/** "Delete all my emails": every email with its results and drafts. The account, settings and consent stay. Returns how many emails were removed. */
+export async function deleteAllEmails(v: Viewer): Promise<number> {
+  const d = await db();
+  const me = uid(v);
+  const gone = await d.query("DELETE FROM user_emails WHERE user_id = $1 RETURNING id", [me]);
+  await d.query("DELETE FROM user_analyses WHERE user_id = $1", [me]);
+  await d.query("DELETE FROM drafts WHERE user_id = $1", [me]);
+  return gone.length;
+}
+
 /** Everything stored for this user, decrypted, for the "Export my data" download. */
 export async function exportUser(v: Viewer) {
   const profile = await getProfile(v);

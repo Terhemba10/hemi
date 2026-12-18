@@ -3,6 +3,7 @@ import { Confidence, CreatorChip, Empty, LABEL_DISPLAY, LabelBadge, PageHeader, 
 import PasteBox from "@/components/PasteBox";
 import RunButton from "@/components/RunButton";
 import OwnKeyField from "@/components/OwnKeyField";
+import RowMenu from "@/components/RowMenu";
 import SamplesButton from "@/components/SamplesButton";
 import ConsentCard from "@/components/ConsentCard";
 import { CONSENT_TEXT } from "@/lib/analysis-service";
@@ -95,8 +96,9 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       ) : (
         <ul className="card divide-y divide-line overflow-hidden">
           {rows.map(({ email, creator: c, analysis: a }) => (
-            <li key={email.id}>
-              <Link href={`/inbox/${email.id}`} className="grid gap-2 px-4 py-4 transition-colors hover:bg-sunken sm:grid-cols-[1fr_auto] sm:gap-6 sm:px-5">
+            <li key={email.id} className="relative">
+              {isUser && <RowMenu emailId={email.id} subject={email.subject} />}
+              <Link href={`/inbox/${email.id}`} className={`grid gap-2 px-4 py-4 transition-colors hover:bg-sunken sm:grid-cols-[1fr_auto] sm:gap-6 sm:px-5 ${isUser ? "pr-12 sm:pr-14" : ""}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate font-bold">{email.from.name}</span>

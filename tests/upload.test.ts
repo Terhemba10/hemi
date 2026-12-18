@@ -15,7 +15,7 @@ import { GET as getEmail } from "@/app/api/emails/[id]/route";
 import { createSession, upsertUser } from "@/lib/auth";
 import { getRows } from "@/lib/data";
 import { db, resetDbForTests } from "@/lib/db";
-import { MAX_FILE_BYTES, UploadError, detectKind, extractFile } from "@/lib/extract";
+import { MAX_FILE_BYTES, detectKind, extractFile } from "@/lib/extract";
 import type { Analysis } from "@/lib/types";
 
 const saved = { ...process.env };
@@ -237,4 +237,3 @@ describe("the upload API", () => {
   });
 });
 
-export { UploadError };

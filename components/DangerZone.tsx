@@ -9,6 +9,13 @@ export default function DangerZone() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [wipe, setWipe] = useState<"idle" | "ask" | "busy" | "done">("idle");
+  async function wipeAll() {
+    setWipe("busy");
+    const r = await fetch("/api/emails", { method: "DELETE" }).catch(() => null);
+    setWipe(r?.ok ? "done" : "idle");
+    if (r?.ok) router.refresh();
+  }
   async function del() {
     setBusy(true);
     setErr("");
@@ -25,6 +32,20 @@ export default function DangerZone() {
         <h3 className="font-bold">Export my data</h3>
         <p className="mt-1 text-sm text-muted">Download everything Hemi stores about you (account, settings, your emails, results and drafts) as a JSON file.</p>
         <a className="btn btn-ghost mt-2" href="/api/account/export" download="hemi-export.json">Export my data</a>
+      </div>
+      <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">
+        <h3 className="font-bold text-red-800 dark:text-red-300">Delete all my emails</h3>
+        <p className="mt-1 text-sm text-muted">Removes every email you added or uploaded, with its results and drafts. Your account and settings stay.</p>
+        {wipe === "ask" || wipe === "busy" ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm" role="alertdialog" aria-label="Confirm delete all emails">
+            <span className="font-semibold">Delete all your emails? This cannot be undone.</span>
+            <button type="button" className="btn !bg-red-700 !text-white" disabled={wipe === "busy"} onClick={wipeAll}>{wipe === "busy" ? "Deleting…" : "Yes, delete all"}</button>
+            <button type="button" className="btn btn-ghost" disabled={wipe === "busy"} onClick={() => setWipe("idle")}>Cancel</button>
+          </div>
+        ) : (
+          <button type="button" className="btn btn-ghost mt-2 !border-red-500/50 !text-red-800 dark:!text-red-300" onClick={() => setWipe("ask")}>Delete all my emails</button>
+        )}
+        {wipe === "done" && <p role="status" className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">All your emails were deleted.</p>}
       </div>
       <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">
         <h3 className="font-bold text-red-800 dark:text-red-300">Delete my account</h3>
