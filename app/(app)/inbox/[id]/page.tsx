@@ -46,6 +46,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-muted">From</dt><dd className="break-all font-semibold">{email.from.name} &lt;{email.from.address}&gt;</dd>
             {email.replyTo && (<><dt className="text-muted">Reply-To</dt><dd className="break-all font-semibold text-red-700 dark:text-red-300">{email.replyTo}</dd></>)}
+            {email.source === "gmail" && (<><dt className="text-muted">Source</dt><dd className="font-semibold">From Gmail{email.gmail ? <span className="font-normal text-muted"> · {email.gmail.category}{email.gmail.labels.length ? ` (${email.gmail.labels.join(", ")})` : ""}</span> : null}</dd></>)}
             <dt className="text-muted">For</dt><dd className="flex items-center gap-2 font-semibold"><Avatar creator={creator} size={20} />{creator.name} <span className="font-normal text-muted">{creator.handle}</span></dd>
             <dt className="text-muted">Waiting</dt><dd className="font-semibold">{formatWaited(email.receivedAt, now)} <span className="font-normal text-muted">(received {new Date(email.receivedAt).toUTCString().slice(0, 22)} UTC)</span></dd>
           </dl>
@@ -101,12 +102,16 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
 
           {a?.unjudged && (
             <section className="card border-accent/60 p-5 text-sm sm:p-6">
-              <h2 className="text-lg font-extrabold">Hemi cannot judge this email reliably</h2>
-              {hasApiKey() ? (
+              <h2 className="text-lg font-extrabold">{email.source === "gmail" ? "Not analysed with AI yet" : "Hemi cannot judge this email reliably"}</h2>
+              {email.source === "gmail" ? (
+                <p className="mt-1 text-muted">Only Hemi's automatic safety checks ran. Hemi never sends your Gmail messages to the AI by itself: click “Analyse with AI” to have this one message read. In free mode that needs the free-mode notice accepted, personal details are removed first, and the daily limits apply.</p>
+              ) : hasApiKey() ? (
                 <p className="mt-1 text-muted">{AI_UNAVAILABLE_TEXT}</p>
               ) : (
                 <p className="mt-1 text-muted">Demo mode only knows the made-up sample emails. For a new email it runs the fixed safety checks (below, if any fired) and nothing more: no deal details, no confidence score and no reply draft. Add an AI key in .env.local and analyse it again.</p>
               )}
+              {isUser(viewer) && email.pasted && hasApiKey() && (!isFreePlan() || (await getProfile(viewer))?.consentAt) && <div className="mt-3"><RunButton emailIds={[email.id]} label="Analyse with AI" /></div>}
+              {isUser(viewer) && email.pasted && hasApiKey() && isFreePlan() && !(await getProfile(viewer))?.consentAt && <p className="mt-3 text-sm font-semibold">To use the AI, first accept the free-mode notice on the Inbox page.</p>}
             </section>
           )}
           {a && (a.label === "Scam" || a.label === "Spam" || signs.length > 0) && (

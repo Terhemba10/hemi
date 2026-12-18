@@ -18,6 +18,19 @@ export default function Privacy() {
         <li>Hemi does not write email content to logs. It uses no advertising or analytics trackers.</li>
       </ul>
 
+      <h2>Connect Gmail (beta, optional)</h2>
+      <ul>
+        <li><b>Separate and optional.</b> Gmail is never connected when you sign in. You choose &ldquo;Connect Gmail&rdquo;, read a plain-English screen, and then approve it at Google. The beta is open to every signed-in user but limited to 100 people (the number of people who have ever connected), and it only works when the site owner has switched it on.</li>
+        <li><b>Read-only.</b> Hemi asks Google for one permission, <code>gmail.readonly</code>. Hemi only ever makes read requests. It cannot send, delete, label, move or reply, and it never does.</li>
+        <li><b>What is read.</b> The last 30 days the first time (up to 200 messages), then up to 100 new messages each time you open the inbox or press Refresh. This includes Spam and every category (Primary, Promotions, Updates, Social) but not Trash, drafts or mail you only sent.</li>
+        <li><b>What is stored.</b> Sender, subject, date, Gmail&apos;s own labels and the message text (HTML is turned into plain text and long messages are cut at 8,000 characters). For attachments only the <b>file names</b> are kept: attachment files are never downloaded or opened. Links are never opened.</li>
+        <li><b>Encryption and ownership.</b> The messages are encrypted at rest like pasted emails and only you can see them. Your Google refresh token is stored encrypted too and is never shown, exported or logged.</li>
+        <li><b>The AI.</b> Synced mail is never sent to the AI automatically. Hemi runs its automatic safety checks on it, and the AI reads a message only when you click &ldquo;Analyse with AI&rdquo; on it, after the free-mode notice, with personal details removed and the daily limits applied.</li>
+        <li><b>Unverified-app warning.</b> The beta is not yet reviewed by Google, so Google shows an &ldquo;unverified app&rdquo; warning. You can click &ldquo;Advanced&rdquo; to continue. Only do so if you trust this Hemi.</li>
+        <li><b>Disconnect any time.</b> &ldquo;Disconnect Gmail&rdquo; (in the sidebar or Settings) takes the permission back at Google, deletes the stored token and deletes every email Hemi brought in from Gmail with its results and drafts. Emails you pasted or uploaded stay. &ldquo;Delete all my emails&rdquo; and &ldquo;Delete my account&rdquo; remove all Gmail data and the token as well, and &ldquo;Export my data&rdquo; includes your Gmail-synced emails.</li>
+        <li>You can also remove Hemi&apos;s access yourself at <code>myaccount.google.com/permissions</code>.</li>
+      </ul>
+
       <h2>Uploaded files</h2>
       <ul>
         <li>You can upload <b>.txt, .eml, .pdf and .docx</b> files (5 MB each, 10 at a time). Hemi checks the real file type, reads the text on its server (for PDFs, only the text layer; scanned images are not read) and <b>does not keep the original file</b>. Only the extracted text is stored, as an email in your inbox, encrypted like pasted emails and visible only to you.</li>
@@ -43,7 +56,7 @@ export default function Privacy() {
       <h2>Nothing is sent without you</h2>
       <ul>
         <li>Hemi never sends email or messages. Drafts are suggestions for you to copy.</li>
-        <li>Hemi does not connect to your mailbox. You paste emails in or upload files. (An off-by-default read-only Gmail connection exists for the site owner&apos;s own test account only.)</li>
+        <li>Hemi only connects to your mailbox if you choose to: you can paste emails in, upload files, or (when the site owner has switched it on) use the optional <b>Connect Gmail (beta)</b> described below.</li>
         <li>Hemi never opens links or attachments.</li>
       </ul>
 

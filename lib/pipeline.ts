@@ -156,12 +156,14 @@ export const AI_UNAVAILABLE_TEXT = "Hemi's free AI is busy or used up today, so 
 /** Local demo-mode build only: there is no AI key at all. */
 export const DEMO_UNJUDGED_REASON = "Demo mode cannot judge new emails reliably. Add an AI key to get a real analysis. Only Hemi's automatic safety checks ran.";
 export const UNJUDGED_REASON = AI_UNAVAILABLE_TEXT;
+/** Synced Gmail mail: the AI has simply not been asked yet (it only runs when the user clicks Analyse with AI). */
+export const GMAIL_NOT_ANALYSED = "Not analysed with AI yet. Only Hemi's automatic safety checks ran. Click “Analyse with AI” to have it read in full.";
 
 /**
  * A new (pasted) email with no working AI. Hemi's fixed safety checks still run and can still say Scam,
  * but nothing else is claimed: no deal details, no confidence, and no reply draft.
  */
-export function analyzeUnjudged(email: Email, creator: Creator, brands: Brand[], now: Date, extraNote?: string): Analysis {
+export function analyzeUnjudged(email: Email, creator: Creator, brands: Brand[], now: Date, extraNote?: string, reasonOverride?: string): Analysis {
   const sig = detectSignals(email, brands);
   const parsed = classifyOffline(email, brands, sig);
   const a = finalizeAnalysis({ email, creator, parsed, sig, source: "demo-rules", now, brands });
@@ -172,7 +174,7 @@ export function analyzeUnjudged(email: Email, creator: Creator, brands: Brand[],
     a.notes.unshift("Safety checks found clear scam signs. Beyond those checks, offline rules cannot judge new emails reliably.");
     return a;
   }
-  return { ...a, label: "Unclear", confidence: 0, reason: hasApiKey() ? AI_UNAVAILABLE_TEXT : DEMO_UNJUDGED_REASON, deal: emptyDeal() };
+  return { ...a, label: "Unclear", confidence: 0, reason: reasonOverride ?? (hasApiKey() ? AI_UNAVAILABLE_TEXT : DEMO_UNJUDGED_REASON), deal: emptyDeal() };
 }
 
 /** Live analysis with an AI provider. Falls back to the offline rules if every provider fails. */

@@ -1,9 +1,34 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, SESSION_DAYS, appOrigin, authConfig, cookieOpts, createSession, upsertUser } from "@/lib/auth";
+import { SESSION_COOKIE, SESSION_DAYS, appOrigin, authConfig, cookieOpts, createSession, getViewer, upsertUser } from "@/lib/auth";
+import { finishConnect, gmailEnabled } from "@/lib/gmail-connect";
 import { checkClaims, exchangeCode } from "@/lib/google";
+import { isUser } from "@/lib/viewer";
+
+const cookieValue = (req: Request, name: string) => {
+  const raw = req.headers.get("cookie")?.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`))?.[1];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+};
+
+/** The Gmail "Connect" step comes back here too (the same redirect URI Google sign-in already uses). It is told apart by its own cookie. */
+async function gmailReturn(req: Request, origin: string) {
+  const to = (q: string) => NextResponse.redirect(new URL(q, origin));
+  const viewer = await getViewer();
+  if (!gmailEnabled() || !isUser(viewer)) return to("/signin");
+  const url = new URL(req.url);
+  const r = await finishConnect(viewer, { origin, code: url.searchParams.get("code"), state: url.searchParams.get("state"), error: url.searchParams.get("error"), cookie: cookieValue(req, "hemi_gmail") });
+  const res = to(r.ok ? "/inbox" : `/gmail?error=${r.error}`);
+  res.cookies.delete({ name: "hemi_gmail", path: "/api/auth" });
+  return res;
+}
 
 export async function GET(req: Request) {
   const origin = appOrigin(req);
+  if (cookieValue(req, "hemi_gmail")) return gmailReturn(req, origin);
   const back = (e: string) => NextResponse.redirect(new URL(`/signin?error=${e}`, origin));
   if (!authConfig().google) return back("google-not-configured");
   const url = new URL(req.url);

@@ -171,6 +171,7 @@ export async function deleteAllEmails(v: Viewer): Promise<number> {
   const gone = await d.query("DELETE FROM user_emails WHERE user_id = $1 RETURNING id", [me]);
   await d.query("DELETE FROM user_analyses WHERE user_id = $1", [me]);
   await d.query("DELETE FROM drafts WHERE user_id = $1", [me]);
+  await d.query("DELETE FROM gmail_connections WHERE user_id = $1", [me]); // the Gmail token goes too (the route revokes it at Google first)
   return gone.length;
 }
 
@@ -180,6 +181,7 @@ export async function exportUser(v: Viewer) {
   const d = await db();
   const emails = await getPasted(v);
   const analyses = await d.query<{ email_id: string; data: string }>("SELECT email_id, data FROM user_analyses WHERE user_id = $1", [uid(v)]);
+  const gm = await d.query<{ google_email: string; status: string; last_synced_at: string | Date | null }>("SELECT google_email, status, last_synced_at FROM gmail_connections WHERE user_id = $1", [uid(v)]);
   return {
     exportedAt: new Date().toISOString(),
     account: { email: profile?.email, name: profile?.name, emailKind: profile?.kind, freeModeConsentAt: profile?.consentAt },
@@ -187,6 +189,8 @@ export async function exportUser(v: Viewer) {
     emails,
     results: analyses.map((r) => decryptJson<Analysis>(r.data)),
     drafts: Object.values(await getDrafts(v)),
+    // Gmail-synced emails are in "emails" above (source: "gmail"). The token is never exported.
+    gmail: gm[0] ? { connected: true, googleAccount: gm[0].google_email, status: gm[0].status, lastSyncedAt: gm[0].last_synced_at ? new Date(gm[0].last_synced_at).toISOString() : null } : { connected: false },
   };
 }
 

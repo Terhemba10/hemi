@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 
 const NAV = [
@@ -48,6 +48,28 @@ function NavList({ counts, onNavigate, demo }: { counts: Record<string, number>;
   );
 }
 
+export interface GmailNav { connected: boolean; needsReconnect: boolean; counts: { all: number; primary: number; promotions: number; spam: number } }
+
+function GmailNavSection({ gmail, onNavigate }: { gmail: GmailNav; onNavigate?: () => void }) {
+  const path = usePathname();
+  const g = useSearchParams().get("g");
+  const item = (active: boolean) => `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${active ? "bg-brand/10 text-brand-dark dark:bg-brand/20 dark:text-white" : "text-muted hover:bg-sunken hover:text-fg"}`;
+  const filters: [string, string, number][] = [["all", "All", gmail.counts.all], ["primary", "Primary", gmail.counts.primary], ["promotions", "Promotions", gmail.counts.promotions], ["spam", "Spam", gmail.counts.spam]];
+  return (
+    <nav aria-label="Gmail" className="flex flex-col gap-1">
+      <div className="px-3 text-xs font-bold uppercase tracking-wide text-muted">Gmail (beta)</div>
+      {gmail.connected && !gmail.needsReconnect && filters.map(([k, label, n]) => (
+        <Link key={k} href={`/inbox?g=${k}`} onClick={onNavigate} aria-current={path === "/inbox" && g === k ? "page" : undefined} className={item(path === "/inbox" && g === k)}>
+          <span className="flex-1">{label}</span><span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">{n}</span>
+        </Link>
+      ))}
+      <Link href="/gmail" onClick={onNavigate} aria-current={path === "/gmail" ? "page" : undefined} className={item(path === "/gmail")}>
+        {!gmail.connected ? "Connect Gmail" : gmail.needsReconnect ? "Reconnect Gmail" : "Disconnect Gmail"}
+      </Link>
+    </nav>
+  );
+}
+
 export interface Account { kind: "user" | "demo"; email?: string; owner: boolean; canSignIn?: boolean }
 
 function AccountBox({ account }: { account: Account }) {
@@ -69,7 +91,7 @@ function AccountBox({ account }: { account: Account }) {
   );
 }
 
-export default function AppShell({ children, counts, account }: { children: React.ReactNode; counts: Record<string, number>; account: Account }) {
+export default function AppShell({ children, counts, account, gmail }: { children: React.ReactNode; counts: Record<string, number>; account: Account; gmail?: GmailNav | null }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   useEffect(() => {
@@ -85,6 +107,7 @@ export default function AppShell({ children, counts, account }: { children: Reac
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="px-2 pt-1"><Brand /></div>
       <NavList counts={counts} onNavigate={onNavigate} demo={account.kind === "demo"} />
+      {gmail && <Suspense fallback={null}><GmailNavSection gmail={gmail} onNavigate={onNavigate} /></Suspense>}
       <div className="mt-auto flex flex-col gap-3">
         <AccountBox account={account} />
         <div className="rounded-xl border border-line bg-sunken p-3 text-xs leading-relaxed text-muted">

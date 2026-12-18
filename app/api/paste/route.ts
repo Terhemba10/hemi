@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     subject: clip(b.subject, 200) || "(no subject)",
     receivedAt: new Date().toISOString(),
     pasted: true,
+    source: "paste",
     attachments: clip(b.attachments, 500).split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10),
     body,
   };

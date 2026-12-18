@@ -36,6 +36,10 @@ export interface Email {
   pasted?: boolean;
   /** True for a made-up sample email the user chose to load into their inbox (id starts with "s-"). */
   sample?: boolean;
+  /** Where the email came from. Older emails have none (shown as "My email"). */
+  source?: "paste" | "upload" | "gmail" | "sample";
+  /** Only for source "gmail": the Gmail system labels and the folder-like group used by the inbox filters. */
+  gmail?: { labels: string[]; category: "primary" | "promotions" | "updates" | "social" | "forums" | "spam" | "other" };
 }
 
 export const DEAL_FIELDS = ["brand", "contact", "budget", "deliverables", "deadline", "usageRights"] as const;

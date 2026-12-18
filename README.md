@@ -16,7 +16,7 @@ Hemi **never sends email**, never opens links or attachments, and never invents 
 - **Limits.** Per user per day (default 8), per IP per day (40), whole site per day (200), all UTC and atomic. At the limit the user sees saved results and a friendly "come back tomorrow" message, never a raw error. The remaining count is always shown. 429/5xx from Google are retried with backoff and a queue; a failed call does not use up the allowance.
 - **Clean start.** A new account has zero emails, results and drafts: only what the user adds (paste, or upload a .txt/.eml file). Sample emails are never loaded automatically. An optional "Load sample emails" button copies the 25 made-up emails into the user's own inbox, marked **Sample**; "Remove samples" deletes them again.
 - **Demo.** "Try the demo" (`/demo`) is read-only: the 25 made-up emails and their saved results are kept in code, nothing is written to the database and no AI runs.
-- **Gmail.** Off for public users and no Gmail scope is requested at sign-in. A read-only owner-only connection exists behind `OWNER_GMAIL_ENABLED` (see below).
+- **Gmail.** No Gmail scope is ever requested at sign-in. An optional **Connect Gmail (beta)** (read-only, open to every signed-in user, capped at 100 people) exists behind `GMAIL_CONNECT_ENABLED` (default off, see *Gmail beta* below). The older owner-only test connection is behind `OWNER_GMAIL_ENABLED`.
 
 ## Architecture
 
@@ -79,6 +79,19 @@ Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:
 Without `DATABASE_URL`, local development uses an in-memory Postgres (PGlite). Production refuses to start without `DATABASE_URL` or `ENCRYPTION_KEY`.
 
 **Owner-only Gmail.** Off unless `OWNER_GMAIL_ENABLED=true`; read-only (`gmail.readonly`, requested only by the local `npm run gmail:auth`, never at public sign-in), only messages labelled "Hemi test", only for `OWNER_EMAIL`.
+
+## Gmail beta (optional, off by default)
+
+**Connect Gmail (beta)** reads a user's own Gmail, read-only, and puts it in their Hemi inbox next to pasted and uploaded emails (each labelled by source, Gmail ones "From Gmail").
+
+- **Switches.** `GMAIL_CONNECT_ENABLED=true` turns it on (default off: no sidebar item, no page, every route 404). `GMAIL_USER_CAP` (default 100) is the number of distinct people who have *ever* connected; at the cap new people see "Gmail beta is full: paste or upload your emails instead" and nothing else changes. Disconnecting does not free a slot.
+- **Consent flow.** A separate "Connect Gmail" screen (read-only, stored encrypted, never sends or deletes, never sent to the AI unless you click Analyse, the unverified-app warning, disconnect any time), then Google. Scope `gmail.readonly` only, incremental authorization, `access_type=offline`, PKCE, a state cookie checked on return (CSRF), and the connected Google account must be the one signed in with Hemi (otherwise the grant is revoked and nothing is stored). The return uses the same redirect URI as Google sign-in (`<APP_URL>/api/auth/google/callback`), told apart by its own cookie.
+- **Tokens.** The refresh token is stored encrypted (AES-256-GCM, `ENCRYPTION_KEY`), per user, never logged or returned. Expired or revoked permission shows "Reconnect Gmail".
+- **Sync.** On opening the inbox and on **Refresh**, incremental by Gmail history id (a stale or invalid id falls back to the last 30 days). First import: last 30 days, at most 200 messages. Later syncs: at most 100 new messages. Spam and all categories included, Trash, drafts and sent-only mail excluded. Stored: sender, subject, date, system labels, text (HTML converted, capped at 8,000 characters), attachment **names only**. Only GET requests to `profile`, `history` and `messages` are made, so attachment content can not be fetched. Sync is limited to 4 a minute per user; Gmail quota errors give a friendly message.
+- **Safety and AI.** The offline safety checks run on every synced email and show as a badge in the inbox. Synced mail is **never** sent to Gemini automatically (it is also left out of the bulk "Analyse all" button); the AI runs only when the user clicks **Analyse with AI** on one message, after the free-mode consent, with PII stripping and the daily limits.
+- **Data control.** **Disconnect Gmail** (sidebar or Settings) revokes the token at Google and deletes the Gmail-synced emails, results and drafts, keeping pasted and uploaded ones. **Delete all my emails** and **Delete my account** also remove Gmail data and the token. **Export my data** includes Gmail-synced emails (never the token).
+- **To switch it on (Google Cloud, done by hand).** (1) In the Google Cloud project that owns the Hemi OAuth client, enable the **Gmail API**. (2) On the OAuth consent screen add the scope `https://www.googleapis.com/auth/gmail.readonly`. While the app is in *Testing*, every person who will connect must be listed as a test user (max 100). (3) Run `npm run db:migrate` (migration 003). (4) Set `GMAIL_CONNECT_ENABLED=true` in Vercel and redeploy. No new redirect URI is needed.
+- **Known limits.** The OAuth app stays *unverified*, so Google shows the "unverified app" warning and, in Testing mode, refresh tokens expire after 7 days (users then see "Reconnect Gmail"); verification of a restricted Gmail scope needs a Google security review and is not done. Custom Gmail label names are not read (only system labels). A message the user deleted in Hemi can come back on a 30-day re-sync. Only the first 8,000 characters of a message are kept. Mail in a Gmail thread is read message by message, not as a thread. One sync request reads at most 200 messages, so a big first import is a single request of up to 60 seconds.
 
 ## Labels and safety rules
 
@@ -149,7 +162,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (258 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
+`npm test` (309 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 

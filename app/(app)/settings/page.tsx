@@ -6,6 +6,9 @@ import { hasApiKey } from "@/lib/pipeline";
 import OwnKeyField from "@/components/OwnKeyField";
 import DangerZone from "@/components/DangerZone";
 import { requireViewer } from "@/lib/auth";
+import GmailDisconnect from "@/components/GmailDisconnect";
+import Link from "next/link";
+import { getGmailStatus } from "@/lib/gmail-connect";
 import { geminiPlan } from "@/lib/plan";
 import { getProfile, getSettings } from "@/lib/store";
 import { isUser } from "@/lib/viewer";
@@ -19,6 +22,7 @@ export default async function SettingsPage() {
   const user = isUser(viewer);
   const profile = await getProfile(viewer);
   const plan = geminiPlan();
+  const gm = await getGmailStatus(viewer);
   return (
     <>
       <PageHeader title="Settings" subtitle="Your details for reply drafts, plus how Hemi is running." />
@@ -37,6 +41,21 @@ export default async function SettingsPage() {
             <p className="mb-3 text-sm text-muted">Light by default. Your choice is remembered on this device.</p>
             <ThemeToggle />
           </section>
+          {user && gm.enabled && (
+            <section className="card p-5 sm:p-6" aria-label="Gmail">
+              <h2 className="mb-3 text-lg font-extrabold">Gmail (beta)</h2>
+              {gm.connected ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm">Connected as <b className="break-all">{gm.googleEmail}</b>{gm.needsReconnect ? ". It needs to be reconnected." : "."} Read-only: Hemi never sends or deletes anything.</p>
+                  {gm.needsReconnect && <Link href="/gmail" className="btn btn-primary w-fit">Reconnect Gmail</Link>}
+                  <GmailDisconnect />
+                  <p className="text-xs text-muted">Disconnecting takes the permission back at Google and deletes the emails Hemi brought in from Gmail, with their results and drafts. Emails you pasted or uploaded stay.</p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted">{gm.full ? "Gmail beta is full: paste or upload your emails instead." : <>Gmail is not connected. <Link href="/gmail" className="font-semibold underline">Connect Gmail (beta)</Link>, or paste and upload emails instead.</>}</p>
+              )}
+            </section>
+          )}
           {user && <section className="card p-5 sm:p-6"><h2 className="mb-3 text-lg font-extrabold">Your data</h2><DangerZone /></section>}
           <section className="card p-5 sm:p-6">
             <h2 className="mb-3 text-lg font-extrabold">Safety rules</h2>

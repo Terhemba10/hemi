@@ -62,6 +62,7 @@ export async function POST(req: Request) {
         subject: clip(x.subject, 200) || base,
         receivedAt: new Date().toISOString(),
         pasted: true,
+        source: "upload",
         attachments: [],
         body: x.text,
       };
