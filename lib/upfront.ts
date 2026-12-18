@@ -21,7 +21,7 @@ const DIRECT = new RegExp(`${CUE}${VERB}\\s+${OBJECT}`, "i");
 
 /** The passive form: "a $50 clearance fee is required before we can release your funds". */
 const FEE_PHRASE = String.raw`(?:(?:${AMOUNT}\s+)(?:(?!your\b)[a-z-]+\s+){0,6}${FEE}|(?:processing|clearance|clearing|release|activation|verification|registration|refundable|customs|shipping|insurance|handling|withdrawal|transfer|admin(?:istration)?)\s+(?:(?!your\b)[a-z-]+\s+){0,3}${FEE}|${FEE}\s+of\s+${AMOUNT})`;
-const REQUIRED = String.raw`(?:required|needed|payable|necessary|must be (?:paid|sent|settled|made)|has to be paid|needs to be paid|applies)`;
+const REQUIRED = `(?:required|needed|payable|necessary|must be (?:paid|sent|settled|made)|has to be paid|needs to be paid|applies)`;
 const UNLOCK = String.raw`(?:(?:to|before(?: (?:we|they)(?: can)?| you(?: can)?)?)\s+(?:release|releasing|receive|receiving|claim|claiming|unlock|unlocking|process|processing|ship|shipping|deliver|delivering|dispatch|collect|withdraw|activate)\w*)`;
 const PASSIVE = [
   new RegExp(`${FEE_PHRASE}[^.!?]{0,60}?\\b${REQUIRED}\\b[^.!?]{0,60}?\\b${UNLOCK}`, "i"),
