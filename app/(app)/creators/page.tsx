@@ -17,13 +17,13 @@ export default async function CreatorsPage() {
   return (
     <>
       <PageHeader title="Creators" subtitle="The creators you manage, and which emails are addressed to each of them." />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {getCreators().map((c) => {
           const mine = rows.filter((r) => r.creator.id === c.id);
           const deals = mine.filter((r) => r.analysis?.label === "Real deal");
           const value = deals.reduce((s, r) => s + (parseMoney(r.analysis!.deal.budget.value) ?? 0), 0);
           return (
-            <section key={c.id} className="card p-5 sm:p-6">
+            <section key={c.id} className="card min-w-0 p-5 sm:p-6">
               <div className="flex items-start gap-4">
                 <Avatar creator={c} size={52} />
                 <div className="min-w-0 flex-1">

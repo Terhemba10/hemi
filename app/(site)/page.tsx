@@ -48,7 +48,7 @@ export default async function Landing() {
   return (
     <>
       <section className="relative grid items-center gap-10 lg:grid-cols-2">
-        <div aria-hidden className="pointer-events-none absolute -inset-x-10 -top-10 -z-10 h-72 bg-gradient-to-br from-brand/20 via-transparent to-accent/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 h-72 bg-gradient-to-br from-brand/20 via-transparent to-accent/20 blur-3xl" />
         <div>
           <p className="mb-3 inline-block rounded-full bg-accent/30 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-ink dark:bg-accent/25 dark:text-amber-100">Free mode · portfolio project</p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">

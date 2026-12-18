@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Hemi — an AI teammate for brand emails", template: "%s · Hemi" },
-  description: "Hemi helps talent managers triage brand emails sent to creators: real deal, scam or spam, with the evidence shown and a reply draft you approve.",
+  title: { default: "Hemi — an AI teammate for your inbox", template: "%s · Hemi" },
+  description: "Hemi labels the emails you receive (brand deal, needs checking, scam, spam), shows its evidence and drafts replies you copy. It never sends email.",
   icons: { icon: "/hemi-logo.svg", shortcut: "/hemi-logo.svg", apple: "/hemi-logo.svg" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
