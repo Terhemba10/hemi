@@ -3,6 +3,7 @@
  * They only read text: links are never opened and attachments are never touched.
  */
 import type { Brand, Email, ScamSign, Severity } from "./types";
+import { upfrontPayment } from "./upfront";
 
 const FREE_MAIL = ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "aol.com"];
 const SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "cutt.ly", "rb.gy"];
@@ -165,8 +166,8 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
   if (tax) signs.push(sign("tax-form", "medium", "Asks for tax paperwork (such as a W-9)", tax[0]));
 
   // 3. Money requests aimed at the creator
-  const pay = text.match(/(you (?:must|need to|have to|will need to)|please|first)[^.\n]{0,40}\b(pay|send|transfer|wire|deposit)\b[^.\n]{0,60}(fee|insurance|shipping|deposit|\$\s?\d)/i);
-  if (pay) signs.push(sign("creator-payment", "high", "Asks you to send money first", clip(pay[0])));
+  const pay = upfrontPayment(email.subject, email.body);
+  if (pay) signs.push(sign("creator-payment", "high", "Asks you to send money first", clip(pay)));
   const over = text.match(/\b(cheque|check)\b[^.\n]{0,80}\$\s?\d[^.\n]*/i);
   if (over && /(deposit|wire|send|return|refund)[^.\n]{0,60}(remaining|difference|balance|excess|rest)/i.test(text))
     signs.push(sign("overpayment", "high", "Overpayment pattern: send back part of a cheque", clip(over[0])));
