@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Confidence, CreatorChip, Empty, LABEL_DISPLAY, LabelBadge, PageHeader, SourceTag, Stat } from "@/components/ui";
+import { Confidence, CreatorChip, Empty, EmptyIcon, LABEL_DISPLAY, LabelBadge, PageHeader, SourceTag, Stat } from "@/components/ui";
 import PasteBox from "@/components/PasteBox";
 import RunButton from "@/components/RunButton";
 import OwnKeyField from "@/components/OwnKeyField";
@@ -48,7 +48,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     if (gg) q.set("g", gg);
     return `/inbox${q.size ? "?" + q : ""}`;
   };
-  const chip = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset transition-colors ${active ? "bg-brand text-white ring-brand" : "bg-surface text-muted ring-line hover:text-fg"}`;
+  const chip = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset transition-colors ${active ? "chip-active text-white ring-brand" : "bg-surface text-muted ring-line hover:text-fg"}`;
 
   return (
     <>
@@ -58,9 +58,9 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
       {isUser && isFreePlan() && !consented && <ConsentCard text={CONSENT_TEXT} />}
       {empty && (
-        <div className="mb-6 rounded-2xl border border-line bg-gradient-to-br from-brand/10 via-transparent to-accent/10 p-8 text-center">
-          <div className="text-3xl" aria-hidden>📬</div>
-          <h2 className="mt-2 text-xl font-extrabold">No emails yet</h2>
+        <div className="card mb-6 p-8 text-center">
+          <EmptyIcon />
+          <h2 className="mt-3 text-xl font-extrabold">No emails yet</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste an email or upload one as a text or .eml file, and Hemi will label it, show its evidence and draft a reply for you to copy. Only you can see what you add.</p>
           <p className="mt-4 text-xs text-muted">Just want a look first? <SamplesButton loaded={false} small /></p>
         </div>

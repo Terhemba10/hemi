@@ -1,11 +1,11 @@
 import type { Creator, Label, Severity } from "@/lib/types";
 
 const LABEL_STYLE: Record<Label, string> = {
-  "Real deal": "bg-gradient-to-r from-emerald-500/20 to-teal-400/10 text-emerald-900 ring-emerald-600/35 dark:text-emerald-200",
-  "Needs checking": "bg-gradient-to-r from-orange-500/20 to-amber-400/10 text-orange-950 ring-orange-500/45 dark:text-orange-200",
-  Spam: "bg-gradient-to-r from-slate-500/20 to-slate-400/10 text-slate-800 ring-slate-500/35 dark:text-slate-200",
-  Scam: "bg-gradient-to-r from-red-500/20 to-rose-400/10 text-red-900 ring-red-600/35 dark:text-red-200",
-  Unclear: "bg-gradient-to-r from-brand/20 to-indigo-300/10 text-brand-dark ring-brand/40 dark:text-indigo-100",
+  "Real deal": "bg-gradient-to-r from-emerald-400/25 to-teal-400/20 text-emerald-900 ring-teal-600/40 shadow-[0_0_calc(10px*var(--glow))_-2px_rgba(20,184,166,0.45)] dark:text-emerald-100",
+  "Needs checking": "bg-gradient-to-r from-amber-400/30 to-amber-300/15 text-amber-950 ring-amber-500/55 shadow-[0_0_calc(10px*var(--glow))_-2px_rgba(245,158,11,0.45)] dark:text-amber-100",
+  Spam: "bg-gradient-to-r from-slate-400/25 to-slate-300/15 text-slate-800 ring-slate-500/35 shadow-[0_0_calc(8px*var(--glow))_-3px_rgba(100,116,139,0.45)] dark:text-slate-100",
+  Scam: "bg-gradient-to-r from-red-500/20 to-rose-400/20 text-red-900 ring-rose-600/40 shadow-[0_0_calc(10px*var(--glow))_-2px_rgba(244,63,94,0.45)] dark:text-red-100",
+  Unclear: "bg-gradient-to-r from-indigo-400/20 to-slate-400/20 text-indigo-950 ring-indigo-500/35 shadow-[0_0_calc(9px*var(--glow))_-2px_rgba(99,102,241,0.4)] dark:text-indigo-100",
 };
 /** What the user reads. The stored label stays "Real deal". */
 export const LABEL_DISPLAY: Record<Label, string> = { "Real deal": "Brand deal", "Needs checking": "Needs checking", Spam: "Spam", Scam: "Scam", Unclear: "Unclear" };
@@ -79,8 +79,9 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 
 export function Stat({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: "good" | "bad" | "warn" }) {
   const dot = tone === "good" ? "bg-emerald-500" : tone === "bad" ? "bg-red-500" : tone === "warn" ? "bg-accent" : "bg-brand";
+  const tint = tone === "good" ? "[--card-tint:linear-gradient(160deg,rgba(16,185,129,.11),transparent_65%)]" : tone === "bad" ? "[--card-tint:linear-gradient(160deg,rgba(244,63,94,.10),transparent_65%)]" : tone === "warn" ? "[--card-tint:linear-gradient(160deg,rgba(255,194,71,.16),transparent_65%)]" : "[--card-tint:linear-gradient(160deg,rgba(109,94,246,.11),transparent_65%)]";
   return (
-    <div className="card relative overflow-hidden p-4">
+    <div className={`card relative overflow-hidden p-4 ${tint}`}>
       <div aria-hidden className={`absolute inset-x-0 top-0 h-1 ${dot}`} />
       <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</div>
       <div className="mt-1 text-2xl font-extrabold tabular-nums">{value}</div>
@@ -89,10 +90,18 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
   );
 }
 
+export function EmptyIcon() {
+  return (
+    <span className="empty-icon" aria-hidden>
+      <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h5l2 3h4l2-3h5M5 5h14l2 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6z" /></svg>
+    </span>
+  );
+}
+
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="card bg-gradient-to-br from-brand/5 via-transparent to-accent/10 p-10 text-center text-muted">
-      <div className="mb-2 text-3xl" aria-hidden>🗂️</div>
+    <div className="card p-10 text-center text-muted">
+      <div className="mb-3"><EmptyIcon /></div>
       {children}
     </div>
   );

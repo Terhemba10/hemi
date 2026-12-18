@@ -35,7 +35,7 @@ function NavList({ counts, onNavigate, demo }: { counts: Record<string, number>;
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition-colors ${
-              active ? "bg-brand/10 text-brand-dark dark:bg-brand/20 dark:text-white" : "text-muted hover:bg-sunken hover:text-fg"
+              active ? "nav-active text-brand-dark dark:text-white" : "text-muted hover:bg-sunken hover:text-fg"
             }`}
           >
             <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={n.d} /></svg>
@@ -53,7 +53,7 @@ export interface GmailNav { connected: boolean; needsReconnect: boolean; counts:
 function GmailNavSection({ gmail, onNavigate }: { gmail: GmailNav; onNavigate?: () => void }) {
   const path = usePathname();
   const g = useSearchParams().get("g");
-  const item = (active: boolean) => `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${active ? "bg-brand/10 text-brand-dark dark:bg-brand/20 dark:text-white" : "text-muted hover:bg-sunken hover:text-fg"}`;
+  const item = (active: boolean) => `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${active ? "nav-active text-brand-dark dark:text-white" : "text-muted hover:bg-sunken hover:text-fg"}`;
   const filters: [string, string, number][] = [["all", "All", gmail.counts.all], ["primary", "Primary", gmail.counts.primary], ["promotions", "Promotions", gmail.counts.promotions], ["spam", "Spam", gmail.counts.spam]];
   return (
     <nav aria-label="Gmail" className="flex flex-col gap-1">
@@ -105,7 +105,7 @@ export default function AppShell({ children, counts, account, gmail }: { childre
 
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col gap-6 p-4">
-      <div className="px-2 pt-1"><Brand /></div>
+      <div className="nav-logo px-3 py-2.5"><Brand /></div>
       <NavList counts={counts} onNavigate={onNavigate} demo={account.kind === "demo"} />
       {gmail && <Suspense fallback={null}><GmailNavSection gmail={gmail} onNavigate={onNavigate} /></Suspense>}
       <div className="mt-auto flex flex-col gap-3">
