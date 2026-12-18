@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getBrands, getCreator, getEmails, getNow } from "@/lib/data";
-import { buildDraft, requestedDetails, signOff } from "@/lib/draft";
+import { buildDraft, cleanBrand, requestedDetails, signOff } from "@/lib/draft";
 import { analyzeOffline } from "@/lib/pipeline";
 import type { Creator, Email, Settings } from "@/lib/types";
 
@@ -105,6 +105,25 @@ describe("brand-deal reply drafts", () => {
     const base = draftFor(GLOW).a.deal;
     expect(requestedDetails({ ...GLOW, from: { name: "Maya", address: "uploaded-file@hemi.invalid" } }, base)).toContain("your confirmed work email address");
     expect(requestedDetails({ ...GLOW, from: { name: "Maya", address: "maya.glow@gmail.com" } }, base).join(" ")).toMatch(/company's own domain/);
+  });
+});
+
+describe("brand name in the sentence", () => {
+  it("is cut at the end of a sentence, so a sloppy extraction can not leave stray words in the draft", () => {
+    const deal = draftFor(GLOW).a.deal;
+    const sloppy = { ...deal, brand: { ...deal.brand, value: "Glow Skincare. We" } };
+    const d = buildDraft({ email: GLOW, creator: ME, deal: sloppy, label: "Real deal", settings: USER })!;
+    expect(d).toContain("about working with Glow Skincare.");
+    expect(d).not.toMatch(/Skincare\. We\b/);
+    expect(cleanBrand("Dewy Drops, our new serum! Hello")).toBe("Dewy Drops, our new serum");
+    expect(cleanBrand("https://x.example/y")).toBeNull();
+    expect(cleanBrand("x".repeat(80))).toBeNull();
+    expect(cleanBrand(null)).toBeNull();
+  });
+  it("a brand that can not be cleaned is asked for instead", () => {
+    const deal = draftFor(GLOW).a.deal;
+    const none = { ...deal, brand: { ...deal.brand, value: "x".repeat(80) } };
+    expect(buildDraft({ email: GLOW, creator: ME, deal: none, label: "Real deal", settings: USER })!).toContain("which brand or company this is for");
   });
 });
 

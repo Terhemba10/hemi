@@ -21,6 +21,12 @@ export function signOff(settings: Settings): string[] {
 }
 
 const firstName = (email: Email, deal: Deal) => ((deal.contact.value ?? email.from.name).split(/\s+/)[0] || "").replace(/[^\p{L}'’-]/gu, "") || "there";
+/** A brand name safe to put in a sentence: cut at the first sentence end ("Glow Skincare. We love…" -> "Glow Skincare"), no links, short. */
+export function cleanBrand(v: string | null): string | null {
+  if (!v) return null;
+  const b = v.split(/[.!?;:\n]\s|[.!?;:\n]$/)[0].replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").replace(/[.,;:!?\s]+$/, "").trim();
+  return b.length >= 2 && b.length <= 40 ? b : null;
+}
 const hasYear = (s: string | null) => !!s && /\b(19|20)\d{2}\b/.test(s);
 const hasDuration = (s: string | null) => !!s && /\b(\d+|one|two|three|six|twelve)\s*[- ]?(day|week|month|year)s?\b|perpetu|in perpetuity|lifetime|forever/i.test(s);
 const addressMissing = (a: string) => !a || /\.invalid$/i.test(a) || !/@/.test(a);
@@ -28,7 +34,7 @@ const addressMissing = (a: string) => !a || /\.invalid$/i.test(a) || !/@/.test(a
 /** What this draft asks the sender for. Exported so tests (and the UI, later) can see it. */
 export function requestedDetails(email: Email, deal: Deal): string[] {
   const asks: string[] = [];
-  if (!deal.brand.value) asks.push("which brand or company this is for");
+  if (!cleanBrand(deal.brand.value)) asks.push("which brand or company this is for");
   if (!deal.budget.value) asks.push("the fee or budget for this campaign");
   if (!deal.deliverables.value) asks.push("exactly what content you'd like (formats and quantities)");
   asks.push("the contract and payment terms (the fee, how and when I would be paid)");
@@ -48,7 +54,7 @@ export function requestedDetails(email: Email, deal: Deal): string[] {
  */
 export function buildCheckingDraft(opts: { email: Email; creator: Creator; deal: Deal; settings: Settings }): string {
   const { email, deal, settings } = opts;
-  const topic = deal.brand.value ? `the ${deal.brand.value} collaboration` : "this collaboration";
+  const topic = cleanBrand(deal.brand.value) ? `the ${cleanBrand(deal.brand.value)} collaboration` : "this collaboration";
   return [
     `Hi ${firstName(email, deal)},`,
     "",
@@ -73,7 +79,8 @@ export function buildDraft(opts: { email: Email; creator: Creator; deal: Deal; l
   const { email, creator, deal, label, settings } = opts;
   if (label === "Needs checking") return buildCheckingDraft({ email, creator, deal, settings });
   if (label !== "Real deal" && label !== "Unclear") return null; // never draft replies to scams or spam
-  const topic = deal.brand.value ? ` about working with ${deal.brand.value}` : "";
+  const brand = cleanBrand(deal.brand.value);
+  const topic = brand ? ` about working with ${brand}` : "";
   const lines = [`Hi ${firstName(email, deal)},`, "", `Thank you for reaching out${topic}. I'm interested in the collaboration and would love to learn more.`, "", "Before I can take this further, could you please send:"];
   for (const k of requestedDetails(email, deal)) lines.push(`- ${k}`);
   lines.push("", "Nothing is confirmed until we've agreed everything in writing. I'll come back to you once I have these details.", "", ...signOff(settings));
