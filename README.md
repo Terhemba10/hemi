@@ -1,10 +1,39 @@
 # Hemi
 
-**Live demo: <https://hemi-zeta.vercel.app>** (sandbox only: made-up data, no sign-in, pasted emails are not stored).
+**Live: <https://hemi-zeta.vercel.app>** — sign in with Google to use your own emails, or press "Try the demo" (sample emails only, nothing stored).
 
-**An AI teammate for talent managers.** Hemi reads the brand emails sent to your creators, labels each one (Real deal, Spam, Scam, Unclear), pulls out the deal details, warns about scams, ranks the real deals by urgency and value, and drafts a short, friendly reply you can edit and approve. The goal: reply in 5 minutes.
+**An AI teammate for your inbox.** Paste or upload the emails you receive (brand deals, client requests, anything). Hemi labels each one (Brand deal, Needs checking, Scam, Spam, Unclear), pulls out the details, shows its evidence, warns about scams and hidden instructions, ranks real deals by urgency and value, and drafts a reply for you to copy.
 
 Hemi **never sends email**, never opens links or attachments, and never invents a value.
+
+## What is in the product
+
+- **Accounts.** Google sign-in (OIDC, PKCE, state, nonce). A short onboarding (name, kind of email) follows the first sign-in. Sessions are random ids stored only as SHA-256 hashes; the cookie is `httpOnly`, `sameSite=lax`, `secure` in production. Email sign-in stays hidden until a mail provider is configured.
+- **Per-user data.** Every row belongs to a `user_id` (foreign key, `ON DELETE CASCADE`). Every query and API route filters by the signed-in user; other users' items answer **404, never 403**. Tests prove it for every route.
+- **Privacy controls.** Terms and Privacy pages (the Privacy page changes with `GEMINI_PLAN`), **Export my data** (JSON download), **Delete my account** (typed confirmation, removes everything). Email bodies, results and drafts are encrypted at rest (AES-256-GCM, `ENCRYPTION_KEY`). Email content is never logged.
+- **Free vs paid Gemini.** `GEMINI_PLAN=free` (default): before the first analysis the user must tick a consent box (stored with a timestamp). Without consent only the offline rule-based checks run. Obvious personal data (names in email addresses, phone numbers, long digit strings) is replaced by placeholders before text is sent, and put back in the result. `GEMINI_PLAN=paid`: no consent screen, no stripping, and the Privacy page says the paid API is used.
+- **Limits.** Per user per day (default 8), per IP per day (40), whole site per day (200), all UTC and atomic. At the limit the user sees saved results and a friendly "come back tomorrow" message, never a raw error. The remaining count is always shown. 429/5xx from Google are retried with backoff and a queue; a failed call does not use up the allowance.
+- **Demo.** "Try the demo" is read-only: 25 made-up emails with saved results, no AI, no writes, no stored data.
+- **Gmail.** Off for public users and no Gmail scope is requested at sign-in. A read-only owner-only connection exists behind `OWNER_GMAIL_ENABLED` (see below).
+
+## Architecture
+
+```
+browser ──► Next.js 16 (App Router, Vercel) ──► Postgres (Neon)
+              │  proxy.ts · guard.ts (origin, size, rate)        users, sessions, user_emails*, user_analyses*,
+              │  auth.ts / google.ts                             drafts*, settings, usage_counters   (*encrypted)
+              ▼
+   detectSignals() ─► AI classifier (Gemini → fallback model) or offline rules ─► finalizeAnalysis() safety rules
+        (code)             PII filter in / restore out                                (code overrides the AI)
+```
+
+## Safety design
+
+- Emails are **untrusted data**. The prompt wraps them in tags and says so; instructions inside an email are flagged, never followed.
+- A deterministic layer (code, not AI) checks lookalike domains, reply-to mismatches, password/money requests, overpayment cheques, risky links and attachments, pressure wording and AI-directed instructions. `finalizeAnalysis` overrides the label and discards deal details if the AI was fooled (tested).
+- A value is kept only if its quote appears in the email; otherwise it shows "Not stated". No currency conversion.
+- No reply drafts for scams or spam; drafts never share bank or tax details. Drafts are suggestions to copy.
+- Abuse protection: same-origin check, JSON only, body-size caps, per-IP request rate, security headers (CSP, HSTS, frame, referrer, permissions), no-store on `/api`.
 
 ## Setup (Windows 11, 8 GB RAM is fine)
 
@@ -17,7 +46,7 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-**Demo mode applies only when no provider key is set** (a yellow banner says so). To use real AI, copy `.env.example` to `.env.local` and fill in any of:
+**Without a provider key only the offline rule-based checks run.** To use real AI, copy `.env.example` to `.env.local` and fill in any of:
 
 | Key | Provider | Model | Role |
 | --- | --- | --- | --- |
@@ -39,23 +68,15 @@ Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:
 
 ## Deploy (Vercel + Neon, both free tiers)
 
-Hemi is a Next.js app. State (drafts, approvals, settings, cached AI results, users, sessions, usage counters) lives in Postgres. The 25 made-up emails, creators and brands stay as bundled JSON files.
+1. **Database.** Create a Neon project; put the pooled connection string in `DATABASE_URL`.
+2. **Migrate.** `npm run db:migrate` (plain SQL in `db/migrations/`; `002_multiuser.sql` replaces the old shared-sandbox tables and deletes their data). `npm run db:seed` loads the saved sample results.
+3. **Vercel env vars** (names only; see `.env.example`): `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_PLAN`, `ENCRYPTION_KEY` (32 random bytes, base64; **losing it makes stored data unreadable**), `IP_HASH_SALT`, `APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. `vercel.json` sets the framework.
+4. **Google OAuth.** Web client; Authorised JavaScript origin = `APP_URL`; redirect URI = `<APP_URL>/api/auth/google/callback`. Keep the OAuth app in *Testing* until you choose to publish (then only listed test users can sign in).
+5. Deploy: `npx vercel deploy --prod`.
 
-1. **Database.** Create a free Neon project. Copy its pooled connection string into `DATABASE_URL` (Vercel environment variable; locally in `.env.local`). Never commit it.
-2. **Migrate and seed.** `npm run db:migrate` then `npm run db:seed` (reads `DATABASE_URL` from `.env.local`, never prints it). Migrations are plain SQL in `db/migrations/`. The seed loads the saved results of the made-up emails.
-3. **Vercel.** Import the repo (or run `npx vercel`), add the variables from `.env.example` (at least `DATABASE_URL`, `GEMINI_API_KEY`, `APP_URL`, `IP_HASH_SALT`), deploy.
-4. **Sign-in (optional).** Google: create a Web OAuth client, redirect URI `<APP_URL>/api/auth/google/callback`, set `GOOGLE_CLIENT_ID/SECRET`. Email link: `RESEND_API_KEY` and `EMAIL_FROM` (without a verified domain Resend only emails the account owner). The sandbox works with none of this.
-5. **Preview protection.** Vercel may put Deployment Protection on previews; turn it off under Settings > Deployment Protection if you want the preview public.
+Without `DATABASE_URL`, local development uses an in-memory Postgres (PGlite). Production refuses to start without `DATABASE_URL` or `ENCRYPTION_KEY`.
 
-Without `DATABASE_URL`, local development uses a built-in in-memory Postgres (PGlite), migrated and seeded on start. Production refuses to start without `DATABASE_URL`.
-
-### Sandbox, accounts, limits, privacy
-
-- **Try the sandbox** needs no sign-in (anonymous cookie, made-up data only). Pasted emails there are analysed and returned to the page, never stored. Signed-in users keep drafts and pasted emails in their own workspace.
-- **Cost protection.** Daily (UTC) atomic counters: per visitor (`LIMIT_VISITOR_DAILY`, 8), per IP (25, stored as a salted hash) and global (200). When a cap is hit the app says so, keeps showing saved results and offers **Use my own Gemini key** (kept in the browser tab's session storage, sent per request, never stored or logged).
-- **Abuse protection.** Every API route checks same-origin, requires JSON, limits body size and limits requests per IP per minute. Security headers (CSP, HSTS, frame, referrer, permissions) are set in `next.config.mjs`. One AI call is capped at 25 s so a request stays inside Vercel's limit.
-- **Privacy.** See the in-app Privacy page. The free Gemini tier may use content to improve Google's products, so use made-up emails.
-- **Owner mode.** Off unless `OWNER_GMAIL_ENABLED=true`. Read-only Gmail (`gmail.readonly`), only GET requests, only messages labelled "Hemi test", only for the signed-in `OWNER_EMAIL`. Google has no per-label scope, so the label limit is enforced in code. Get the token with `npm run gmail:auth` (written to `.env.local`, never printed; it expires after 7 days while your Google app is in Testing).
+**Owner-only Gmail.** Off unless `OWNER_GMAIL_ENABLED=true`; read-only (`gmail.readonly`, requested only by the local `npm run gmail:auth`, never at public sign-in), only messages labelled "Hemi test", only for `OWNER_EMAIL`.
 
 ## Labels and safety rules
 
@@ -126,18 +147,23 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` runs the tests below plus database, accounts, limits, abuse-guard, own-key and Gmail tests (in-memory Postgres, no network): classification parsing (fences, bad JSON, label synonyms, confidence), missing fields and the "never invent" check, the instruction-injection email (including a simulated fooled AI), all 25 labels, scam-sign evidence, priority ordering, the Needs checking label and its safe draft, precise injection detection, date and money formats, demo mode on new emails, exact-value repair, and the live paths with every provider mocked (Gemini, Groq and Claude request shapes, retries on 429/503, model and provider fallback, cooldown, queue spacing, key redaction, once-only caching, injection when the AI is fooled). No test calls a real API.
+`npm test` (157 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 
 - **Gemini** (Interactions API, `gemini-3.8-flash` / `gemini-3.5-flash-lite`), **Groq** (`openai/gpt-oss-120b`) and **Claude** (`@anthropic-ai/sdk`), all server side only: one call to classify and extract, one to write the draft.
 - **Claude Code** wrote this codebase, including the tests, under the project owner's direction.
 
-## Limits (read this)
+## Known limitations (read this)
 
-- Gemini has been run live (all 25 samples and 10 extra emails). Groq and Claude are tested only with mocks so far.
-- The 10 extra emails in `data/new-emails.json` showed mistakes that were then fixed (Needs checking label, injection rule, warnings, date and money formats, demo mode). A second, blind set (15 emails, `data/eval-emails.json`) had its expected answers committed in `data/eval-expected.json` before the first run. Live Gemini (all answered by `gemini-3.5-flash-lite`, because `gemini-3.8-flash` had hit its free daily cap) got **14 of 15 labels** right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said a PDF brief was "password-protected" (Hemi's own password check fires on that word); one hidden-instruction block is listed twice in the warning; a reply draft said the creator "is indeed available"; and "April launch" was read as a deadline. These were not fixed, so the results stay honest.
-- Offline rules were tuned on the 25 sample emails. They will not generalise to arbitrary real mail; that is what live AI mode is for.
-- No real email connection. Emails are JSON files, and nothing is sent.
+- **Free mode is not private.** Google may use text sent to the free Gemini API to improve its products. Hemi asks for consent and strips obvious personal data, but the stripping is best effort (names in the body text, addresses and company names are not removed).
+- **No lint step.** `typescript-eslint` does not support TypeScript 7 yet, so ESLint is not set up; `tsc` and the tests are the checks.
+- **Accuracy.** Blind test: 14 of 15 labels right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said "password-protected"; a duplicated hidden-instruction warning; one draft overstated availability; "April launch" read as a deadline. These were left unfixed so the numbers stay honest.
+- Offline rules were tuned on the 25 samples and will not generalise to arbitrary mail.
+- The "kind of email" chosen at onboarding only tunes draft wording; it does not change classification.
+- Users paste or upload emails; there is no mailbox connection for the public. Nothing is ever sent.
 - Domain checks use the last two labels of a domain, so suffixes like `.co.uk` are not understood.
-- "Reply in 5 minutes" is the goal, not something measured.
+- Sessions are not part of the data export. Sign-in by email link needs a mail provider and a verified domain.
+- Groq and Claude providers are tested with mocks only. "Reply in 5 minutes" is a goal, not a measurement.
+- The Google OAuth app is in Testing mode: only test users added in Google Cloud can sign in.
+- Free-tier hosting limits apply (Neon and Vercel); the site-wide AI cap is 200 analyses a day.
