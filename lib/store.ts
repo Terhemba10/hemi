@@ -69,7 +69,15 @@ export function selfCreator(p: Profile): Creator {
 
 /** The signed-in user's own results. Nothing else: no shared, seeded or sample rows are ever mixed in. The demo has none (its saved results come from code). */
 /** Results saved before the brand cleanup may hold "Glow Skincare. We": clean the brand when reading, so the details panel is right too. */
+/** Provider error text is kept with the saved result for troubleshooting, but a person only reads plain sentences. */
+export function plainNote(n: string): string {
+  if (n.startsWith("Fallback used:")) return "The main AI model was busy, so a backup model read this email.";
+  if (n.startsWith("The AI call failed")) return "The AI could not be reached, so Hemi used its offline rules instead.";
+  return n;
+}
 function tidy(a: Analysis): Analysis {
+  if (a.notes) a.notes = a.notes.filter((n) => !n.includes("minimum rate ($0)")).map(plainNote);
+  if (a.notes) a.notes = a.notes.filter((n) => !n.includes("minimum rate ($0)")).map((n) => (n.startsWith("Fallback used:") ? FALLBACK_NOTE : n));
   const b = a.deal?.brand;
   if (b?.value) {
     const c = cleanBrand(b.value);

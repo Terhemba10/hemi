@@ -129,7 +129,7 @@ export function finalizeAnalysis(args: {
 
   if (!DEAL_LABELS.includes(label)) deal = emptyDeal();
 
-  if (label === "Real deal") {
+  if (label === "Real deal" && creator.minRate > 0) { // your own emails have no minimum rate to compare with
     const amount = parseAmount(deal.budget.value);
     const first = creator.name.split(" ")[0];
     if (amount && amount.currency === "USD" && !amount.range && amount.amount < creator.minRate)

@@ -5,6 +5,7 @@ import { api } from "../lib/client-fetch";
 import { getBrands, getCreator, getEmails, getNow, getSavedDemoAnalyses, nowFor } from "../lib/data";
 import { analyzeOffline } from "../lib/pipeline";
 import { DEFAULT_SETTINGS } from "../lib/settings-default";
+import { plainNote } from "../lib/store";
 import { decodeWords, parseEmailFile } from "../lib/email-file";
 import { guard } from "../lib/guard";
 import { parseAmount, parseMoney } from "../lib/money";
@@ -116,6 +117,21 @@ describe("hidden instructions are listed once", () => {
     for (const [i, a] of spans.entries()) for (const b of spans.slice(i + 1)) expect(b.start).toBeGreaterThanOrEqual(a.end);
     const saved = getSavedDemoAnalyses().find((a) => a.emailId === "e17")!;
     expect(saved.injections!.length).toBe(spans.length);
+  });
+});
+
+describe("wording on real users' results", () => {
+  const email = { id: "p-9", creatorId: "me", pasted: true, from: { name: "Lukas", address: "lukas@fernwerk.de" }, replyTo: null, subject: "Paid video", receivedAt: new Date().toISOString(), attachments: [], body: "We are Fernwerk and want 1 video. Budget: 1.500 €." } as Email;
+  it("never compares with a minimum rate the user does not have", () => {
+    const me = { ...getCreator(getEmails()[0].creatorId)!, id: "me", name: "Qa", minRate: 0 };
+    const a = analyzeOffline(email, me, getBrands(), DEFAULT_SETTINGS, new Date());
+    expect(a.notes.join(" ")).not.toContain("minimum rate");
+  });
+  it("keeps raw provider errors off the page", () => {
+    const raw = "Fallback used: Gemini x failed: HTTP 429: Rate limit exceeded https://aistudio.example";
+    expect(plainNote(raw)).toBe("The main AI model was busy, so a backup model read this email.");
+    expect(plainNote("The AI call failed (HTTP 500 secret detail), so Hemi used its offline rules instead.")).not.toContain("500");
+    expect(plainNote("Budget is low.")).toBe("Budget is low.");
   });
 });
 
