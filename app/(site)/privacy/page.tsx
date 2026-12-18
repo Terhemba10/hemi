@@ -18,6 +18,14 @@ export default function Privacy() {
         <li>Hemi does not write email content to logs. It uses no advertising or analytics trackers.</li>
       </ul>
 
+      <h2>Uploaded files</h2>
+      <ul>
+        <li>You can upload <b>.txt, .eml, .pdf and .docx</b> files (5 MB each, 10 at a time). Hemi checks the real file type, reads the text on its server (for PDFs, only the text layer; scanned images are not read) and <b>does not keep the original file</b>. Only the extracted text is stored, as an email in your inbox, encrypted like pasted emails and visible only to you.</li>
+        <li>Files are treated as untrusted. Nothing in them is run: no macros, no scripts, no links are opened and no outside requests are made. Hidden instructions aimed at an AI are flagged and ignored.</li>
+        <li>Uploaded text follows the same rules as pasted text for AI use: it goes to Gemini only after the consent step (free mode), and only when you analyse it.</li>
+        <li>Only the first 8,000 characters of a long file are used.</li>
+      </ul>
+
       <h2>Which AI provider processes your text</h2>
       {free ? (
         <>
@@ -35,7 +43,7 @@ export default function Privacy() {
       <h2>Nothing is sent without you</h2>
       <ul>
         <li>Hemi never sends email or messages. Drafts are suggestions for you to copy.</li>
-        <li>Hemi does not connect to your mailbox. You paste emails in. (An off-by-default read-only Gmail connection exists for the site owner&apos;s own test account only.)</li>
+        <li>Hemi does not connect to your mailbox. You paste emails in or upload files. (An off-by-default read-only Gmail connection exists for the site owner&apos;s own test account only.)</li>
         <li>Hemi never opens links or attachments.</li>
       </ul>
 

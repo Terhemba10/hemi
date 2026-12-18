@@ -9,6 +9,7 @@ Hemi **never sends email**, never opens links or attachments, and never invents 
 ## What is in the product
 
 - **Accounts.** Google sign-in (OIDC, PKCE, state, nonce). A short onboarding (name, kind of email) follows the first sign-in. Sessions are random ids stored only as SHA-256 hashes; the cookie is `httpOnly`, `sameSite=lax`, `secure` in production. Email sign-in stays hidden until a mail provider is configured.
+- **Uploads.** `.txt`, `.eml`, `.pdf`, `.docx` (5 MB per file, 10 at a time). The real type is checked from the bytes (a renamed file is rejected), text is extracted in memory on the server (`unpdf` for the PDF text layer, `fflate` to read the `.docx` XML, a small MIME reader for `.eml`) and the original is discarded. Macro-enabled Word files are refused, nothing is executed or fetched, scanned PDFs get a "paste the text instead" message. Each file becomes one email owned and encrypted like a pasted one, with the same consent, PII stripping, injection checks and daily limits.
 - **Per-user data.** Every row belongs to a `user_id` (foreign key, `ON DELETE CASCADE`). Every query and API route filters by the signed-in user; other users' items answer **404, never 403**. Tests prove it for every route.
 - **Privacy controls.** Terms and Privacy pages (the Privacy page changes with `GEMINI_PLAN`), **Export my data** (JSON download), **Delete my account** (typed confirmation, removes everything). Email bodies, results and drafts are encrypted at rest (AES-256-GCM, `ENCRYPTION_KEY`). Email content is never logged.
 - **Free vs paid Gemini.** `GEMINI_PLAN=free` (default): before the first analysis the user must tick a consent box (stored with a timestamp). Without consent only the offline rule-based checks run. Obvious personal data (names in email addresses, phone numbers, long digit strings) is replaced by placeholders before text is sent, and put back in the result. `GEMINI_PLAN=paid`: no consent screen, no stripping, and the Privacy page says the paid API is used.
@@ -148,7 +149,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (166 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
+`npm test` (188 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 
@@ -159,7 +160,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 - **Free mode is not private.** Google may use text sent to the free Gemini API to improve its products. Hemi asks for consent and strips obvious personal data, but the stripping is best effort (names in the body text, addresses and company names are not removed).
 - **Lint** uses Biome (ESLint's TypeScript parser does not support TypeScript 7 yet). A few noisy rules are off (see `biome.json`).
-- Uploads accept plain-text emails (.txt, .eml) only, not PDF or Word.
+- Uploads: no OCR (scanned PDFs are refused), `.doc`/`.docm`/`.rtf`/images are not accepted, only the first 8,000 characters of a file are analysed, and Vercel limits a request body to about 4.5 MB, so files between roughly 4.5 and 5 MB are rejected by the host with a "too big" message even though the app's own limit is 5 MB.
 - **Accuracy.** Blind test: 14 of 15 labels right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said "password-protected"; a duplicated hidden-instruction warning; one draft overstated availability; "April launch" read as a deadline. These were left unfixed so the numbers stay honest.
 - Offline rules were tuned on the 25 samples and will not generalise to arbitrary mail.
 - The "kind of email" chosen at onboarding only tunes draft wording; it does not change classification.

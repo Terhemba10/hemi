@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { parseEmailFile } from "@/lib/email-file";
-import { aiHeaders } from "@/lib/client-key";
+import { aiHeaders, getOwnKey } from "@/lib/client-key";
 
 export default function PasteBox({ consented, prominent }: { consented: boolean; prominent?: boolean }) {
   const router = useRouter();
@@ -15,16 +14,46 @@ export default function PasteBox({ consented, prominent }: { consented: boolean;
   const [f, setF] = useState({ fromName: "", fromAddress: "", replyTo: "", subject: "", attachments: "", body: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  type Item = { name: string; state: "waiting" | "uploading" | "done" | "error"; msg?: string; id?: string };
+  const [items, setItems] = useState<Item[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const MAX_FILES = 10;
+  const MAX_BYTES = 5 * 1024 * 1024;
+
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (!file) return;
+    if (picked.length === 0) return;
     setErr("");
-    if (file.size > 200_000) return setErr("That file is too large (200 KB maximum).");
-    if (!/\.(txt|eml|text)$/i.test(file.name) && !file.type.startsWith("text/") && file.type !== "message/rfc822") return setErr("Upload a plain-text email: .txt or .eml. For other documents, copy the text and paste it.");
-    const text = await file.text();
-    setF({ ...f, ...parseEmailFile(text) });
-    setOpen(true);
+    if (picked.length > MAX_FILES) return setErr(`You can upload up to ${MAX_FILES} files at a time. You chose ${picked.length}.`);
+    setItems(picked.map((f) => ({ name: f.name, state: "waiting" as const })));
+    setUploading(true);
+    let stop = false;
+    for (let i = 0; i < picked.length; i++) {
+      const f = picked[i];
+      const set = (p: Partial<Item>) => setItems((cur) => cur.map((it, j) => (j === i ? { ...it, ...p } : it)));
+      if (!/\.(txt|eml|pdf|docx)$/i.test(f.name)) { set({ state: "error", msg: "Not supported. Use .txt, .eml, .pdf or .docx." }); continue; }
+      if (f.size > MAX_BYTES) { set({ state: "error", msg: "Too big (5 MB maximum per file)." }); continue; }
+      if (stop) { set({ state: "error", msg: "Skipped: you reached today's allowance. Come back tomorrow." }); continue; }
+      set({ state: "uploading" });
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const k = getOwnKey();
+        const res = await fetch("/api/upload", { method: "POST", headers: k ? { "x-hemi-gemini-key": k } : {}, body: fd });
+        if (res.status === 413) { set({ state: "error", msg: "Too big for this server's upload limit (about 4.5 MB). Paste the text instead." }); continue; }
+        const j = await res.json().catch(() => ({}));
+        const r = j.results?.[0];
+        if (!res.ok || !r) { set({ state: "error", msg: j.error ?? "Upload failed. Please try again." }); continue; }
+        if (!r.ok) { set({ state: "error", msg: r.error }); continue; }
+        if (r.capped) stop = true;
+        set({ state: "done", id: r.id, msg: r.aiUsed ? (r.truncated ? "Analysed (long file: the first 8,000 characters were used)." : "Analysed.") : r.notice ?? "Saved with offline safety checks only." });
+      } catch {
+        set({ state: "error", msg: "Network problem. Please try again." });
+      }
+    }
+    setUploading(false);
+    router.refresh();
   }
 
   async function submit(e: React.FormEvent) {
@@ -55,10 +84,24 @@ export default function PasteBox({ consented, prominent }: { consented: boolean;
           <p className="text-sm text-muted">{consented ? "Hemi analyses it with AI." : "Until you accept the free-mode notice, only the offline safety checks run."} Saved encrypted, for you only.</p>
         </div>
         <button type="button" className={`btn ${prominent ? "btn-primary" : "btn-ghost"}`} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Close" : "Paste an email"}</button>
-        <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>Upload a document</button>
-        <input ref={fileRef} type="file" accept=".txt,.eml,.text,text/plain,message/rfc822" className="sr-only" tabIndex={-1} aria-label="Upload an email file (.txt or .eml)" onChange={onFile} />
+        <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? "Uploading…" : "Upload documents"}</button>
+                <input ref={fileRef} type="file" multiple accept=".txt,.eml,.pdf,.docx" className="sr-only" tabIndex={-1} aria-label="Upload files (.txt, .eml, .pdf, .docx)" onChange={onFiles} />
       </div>
+      <p className="mt-2 text-xs text-muted">Upload .txt, .eml, .pdf or .docx (5 MB each, 10 files at a time). Text is read on the server and the file is not kept. Scanned PDFs have no text: paste the text instead.</p>
       {err && !open && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{err}</p>}
+      {items.length > 0 && (
+        <ul className="mt-3 divide-y divide-line rounded-xl border border-line text-sm" aria-live="polite">
+          {items.map((it, i) => (
+            <li key={`${it.name}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+              <span className="min-w-0 flex-1 truncate font-semibold">{it.name}</span>
+              <span className={`text-xs font-semibold ${it.state === "error" ? "text-red-700 dark:text-red-300" : it.state === "done" ? "text-emerald-700 dark:text-emerald-300" : "text-muted"}`}>
+                {it.state === "waiting" ? "Waiting…" : it.state === "uploading" ? "Reading and analysing…" : it.msg}
+                {it.state === "done" && it.id && <> <Link className="underline" href={`/inbox/${it.id}`}>Open</Link></>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {open && (
         <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="pb-subject">Subject</label><input id="pb-subject" className={input} value={f.subject} onChange={set("subject")} /></div>
