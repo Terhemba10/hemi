@@ -77,7 +77,6 @@ export function plainNote(n: string): string {
 }
 function tidy(a: Analysis): Analysis {
   if (a.notes) a.notes = a.notes.filter((n) => !n.includes("minimum rate ($0)")).map(plainNote);
-  if (a.notes) a.notes = a.notes.filter((n) => !n.includes("minimum rate ($0)")).map((n) => (n.startsWith("Fallback used:") ? FALLBACK_NOTE : n));
   const b = a.deal?.brand;
   if (b?.value) {
     const c = cleanBrand(b.value);
