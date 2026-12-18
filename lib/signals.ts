@@ -3,6 +3,7 @@
  * They only read text: links are never opened and attachments are never touched.
  */
 import type { Brand, Email, ScamSign, Severity } from "./types";
+import { credentialRequest } from "./credentials";
 import { upfrontPayment } from "./upfront";
 
 const FREE_MAIL = ["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "proton.me", "aol.com"];
@@ -159,8 +160,9 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
   if (hasInjection) signs.push(sign("injection", "medium", "Contains instructions aimed at an AI assistant (ignored)", clip(injectionSpans[0]?.text || hits[0].text)));
 
   // 2. Credentials / secrets
-  const cred = text.match(/\b(password|passcode|2fa|two-factor|verification code|one-time (?:code|password)|recovery phrase|seed phrase|private key|login credentials)\b/i);
-  if (cred) signs.push(sign("credentials", "high", "Asks for a password, code or recovery phrase", cred[0]));
+  // only a request for the reader's own password or login counts, never a mere mention (lib/credentials.ts)
+  const cred = credentialRequest(email.subject, email.body);
+  if (cred) signs.push(sign("credentials", "high", "Asks for a password, code or recovery phrase", clip(cred)));
   const bank = text.match(ASK_BANK);
   if (bank) signs.push(sign("bank-details", "medium", "Asks for bank or ID details", bank[0]));
   const tax = text.match(ASK_TAX);
@@ -237,7 +239,7 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
     let sev: Severity = "low";
     const bump = (s: Severity) => (sev = s === "high" || (s === "medium" && sev === "low") ? s : sev);
     if (SHORTENERS.includes(host)) (reasons.push("link shortener hides the destination"), bump("medium"));
-    if (/(login|signin|verify|password|connect-wallet|claim|appeal)/.test(pathq)) (reasons.push("page asks you to log in, verify or connect a wallet"), bump("high"));
+    if (/(login|signin|verify|(?:reset|update|change)[-_]?password|password[-_]?(?:reset|update)|connect-wallet|claim|appeal)/.test(pathq)) (reasons.push("page asks you to log in, verify or connect a wallet"), bump("high"));
     if (RISKY_TLDS.includes(host.split(".").pop() ?? "")) (reasons.push(`unusual domain ending .${host.split(".").pop()}`), bump("medium"));
     if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) (reasons.push("raw IP address"), bump("high"));
     if (link.toLowerCase().startsWith("http://")) reasons.push("not encrypted (http)");

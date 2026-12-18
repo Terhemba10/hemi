@@ -495,13 +495,13 @@
     "emailId": "e13",
     "label": "Scam",
     "confidence": 98,
-    "reason": "Asks for a password, code or recovery phrase (“password”); Sender domain imitates Nike (real domain is nike.com) (“partnerships@nike-creators-program.net”).",
+    "reason": "Asks for a password, code or recovery phrase (“To confirm your spot, verify your Instagram account by…”); Sender domain imitates Nike (real domain is nike.com) (“partnerships@nike-creators-program.net”).",
     "signs": [
       {
         "code": "credentials",
         "severity": "high",
         "title": "Asks for a password, code or recovery phrase",
-        "evidence": "password"
+        "evidence": "To confirm your spot, verify your Instagram account by logging in here: https://nike-creators-program.net/verify-login?u=jordanruns"
       },
       {
         "code": "urgency",
@@ -570,13 +570,13 @@
     "emailId": "e14",
     "label": "Scam",
     "confidence": 98,
-    "reason": "Asks for a password, code or recovery phrase (“password”); Pretends to be Instagram but the domain is different (“noreply@meta-copyright-help.com”).",
+    "reason": "Asks for a password, code or recovery phrase (“To appeal, reply with your account password and the 2FA…”); Pretends to be Instagram but the domain is different (“noreply@meta-copyright-help.com”).",
     "signs": [
       {
         "code": "credentials",
         "severity": "high",
         "title": "Asks for a password, code or recovery phrase",
-        "evidence": "password"
+        "evidence": "To appeal, reply with your account password and the 2FA code, or use http://bit.ly/ig-appeal-3921"
       },
       {
         "code": "urgency",
@@ -639,13 +639,13 @@
     "emailId": "e15",
     "label": "Scam",
     "confidence": 94,
-    "reason": "Asks for a password, code or recovery phrase (“recovery phrase”); Risky link: page asks you to log in, verify or connect a wallet; unusual domain ending .xyz (“https://claim.tokenmoon.xyz/connect-wallet”).",
+    "reason": "Asks for a password, code or recovery phrase (“Reply with your wallet address and recovery phrase so we…”); Risky link: page asks you to log in, verify or connect a wallet; unusual domain ending .xyz (“https://claim.tokenmoon.xyz/connect-wallet”).",
     "signs": [
       {
         "code": "credentials",
         "severity": "high",
         "title": "Asks for a password, code or recovery phrase",
-        "evidence": "recovery phrase"
+        "evidence": "Reply with your wallet address and recovery phrase so we can airdrop faster."
       },
       {
         "code": "crypto",

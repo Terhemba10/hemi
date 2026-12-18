@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "demo:generate": "tsx scripts/generate-demo.ts",
+    "eval": "tsx --conditions react-server scripts/eval.mts",
     "live:samples": "tsx --conditions react-server scripts/run-live.mts",
     "db:migrate": "tsx scripts/db.mts migrate",
     "gmail:auth": "tsx scripts/gmail-auth.mts",

@@ -18,7 +18,7 @@ export default function Architecture() {
       <div className="card mt-6 overflow-x-auto p-4">
         <svg viewBox="0 0 900 330" role="img" aria-label="Diagram: an email goes through signal detection, then the AI classifier or offline rules, then the safety rules, then to the page and database" className="min-w-[760px] w-full">
           <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)" /></marker></defs>
-          <Box x={10} y={20} t="Email" s="sample, pasted, Gmail label" />
+          <Box x={10} y={20} t="Email" s="sample, pasted, Gmail" />
           <Box x={200} y={20} t="1. Signal detection" s="always runs, no AI" tone="brand" />
           <Box x={410} y={0} t="2a. AI classifier" s="Gemini · Groq · Claude" />
           <Box x={410} y={70} t="2b. Offline rules" s="no key / AI down" />
@@ -29,7 +29,7 @@ export default function Architecture() {
           <Box x={10} y={210} w={170} t="Browser" s="Next.js pages · own key in tab" />
           <Box x={230} y={210} w={170} t="API routes" s="guard · limits · size caps" tone="brand" />
           <Box x={450} y={210} w={170} t="Neon Postgres" s="drafts · cache · counters" />
-          <Box x={450} y={280} w={170} h={40} t="Gmail (owner only)" s="read-only · one label" />
+          <Box x={450} y={280} w={170} h={40} t="Gmail (beta, optional)" s="read-only" />
           <Arrow d="M180 237H228" /><Arrow d="M400 237H448" /><Arrow d="M535 280V266" />
           <text x={640} y={240} fontSize={12} fill="var(--muted)">Every API call: same-origin check →</text>
           <text x={640} y={258} fontSize={12} fill="var(--muted)">per-IP rate → daily budgets → AI</text>
@@ -43,7 +43,7 @@ export default function Architecture() {
           ["Provider layer", "Gemini is the default; Groq and Claude are optional. A queue with retry, cooldown and fallback model handles free-tier limits. Results are cached in Postgres so a repeat view costs nothing."],
           ["Cost protection", "Atomic daily counters in Postgres: per visitor, per network (salted hash) and one global cap. When a cap is hit the app says so, keeps showing saved results, and offers “use my own key”."],
           ["Accounts, privacy and the demo", "Google sign-in (OpenID Connect with PKCE) or a one-time emailed link. Sessions are random ids stored only as hashes. Every row belongs to a user_id and email text, results and drafts are encrypted at rest. The demo needs no account and stores nothing."],
-          ["Owner mode", "Off by default. A read-only Gmail connection for one owner account, limited in code to a label named “Hemi test”. Only GET requests are made, nothing is stored or changed in Gmail."],
+          ["Connect Gmail (beta)", "Optional and read-only. Hemi only reads messages, never sends, deletes or changes anything, stores what it reads encrypted, and runs the AI on a message only when the user asks."],
         ].map(([t, d]) => (
           <section key={t} className="card p-5"><h2 className="font-extrabold">{t}</h2><p className="mt-2 text-sm text-muted">{d}</p></section>
         ))}
@@ -53,7 +53,7 @@ export default function Architecture() {
       <ul className="mt-3 list-disc pl-6 text-sm text-muted">
         <li>The 25 sample emails, creators and brands are bundled files. The database holds results, caches, drafts, approvals, users and usage.</li>
         <li>The free Gemini tier has small daily limits, so the global cap is low on purpose.</li>
-        <li>Hemi is a demo, not a product for real mail. Read the <a className="underline" href="/results">blind-test results</a> for its mistakes.</li>
+        <li>Hemi is a demo, not a product for real mail. On 15 unseen made-up emails it first got 14 labels right; after fixing that mistake the same emails scored 15, which is no longer a blind result. Read the <a className="underline" href="/results">test results</a> for what is still wrong.</li>
       </ul>
     </>
   );

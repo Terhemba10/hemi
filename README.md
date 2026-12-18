@@ -162,7 +162,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (374 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
+`npm test` (409 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 
@@ -174,10 +174,10 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 - **Free mode is not private.** Google may use text sent to the free Gemini API to improve its products. Hemi asks for consent and strips obvious personal data, but the stripping is best effort (names in the body text, addresses and company names are not removed).
 - **Lint** uses Biome (ESLint's TypeScript parser does not support TypeScript 7 yet). A few noisy rules are off (see `biome.json`).
 - Uploads: no OCR (scanned PDFs are refused), `.doc`/`.docm`/`.rtf`/images are not accepted, only the first 8,000 characters of a file are analysed, and Vercel limits a request body to about 4.5 MB, so files between roughly 4.5 and 5 MB are rejected by the host with a "too big" message even though the app's own limit is 5 MB.
-- **Accuracy.** Blind test: 14 of 15 labels right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said "password-protected"; a duplicated hidden-instruction warning; one draft overstated availability; "April launch" read as a deadline. These were left unfixed so the numbers stay honest.
+- **Accuracy.** First, blind run on 15 unseen made-up emails: 14 of 15 labels right (a real $7,000 offer was marked Scam because it mentioned a password-protected PDF). After fixing that, the same emails scored 15 of 15, which is not a blind result (`npm run eval`, `data/eval-results.json`). Still wrong: "April launch" is read as a deadline; the contact field sometimes includes the email address; a German deliverable came back half translated.
 - Offline rules were tuned on the 25 samples and will not generalise to arbitrary mail.
 - The "kind of email" chosen at onboarding only tunes draft wording; it does not change classification.
-- Users paste or upload emails; there is no mailbox connection for the public. Nothing is ever sent.
+- Users paste or upload emails, or connect Gmail read-only (beta, only when the site owner has switched it on). Nothing is ever sent.
 - Domain checks use the last two labels of a domain, so suffixes like `.co.uk` are not understood.
 - Sessions are not part of the data export. Sign-in by email link needs a mail provider and a verified domain.
 - Groq and Claude providers are tested with mocks only. "Reply in 5 minutes" is a goal, not a measurement.

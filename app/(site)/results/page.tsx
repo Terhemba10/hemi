@@ -6,14 +6,18 @@ import type { Label } from "@/lib/types";
 export const metadata = { title: "Blind-test results" };
 
 interface R { id: string; expected: Label; got: Label; correct: boolean; confidence: number; model: string; reason: string }
-const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "eval-results.json"), "utf8")) as { ranAt: string; labelScore: string; results: R[] };
+const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "eval-results.json"), "utf8")) as { ranAt: string; labelScore: string; blind: { ranAt: string; labelScore: string }; results: R[] };
 
-// Written by hand after reading the results. These were found, reported and deliberately NOT fixed so the score stays honest.
-const MISTAKES = [
-  ["f12 was labelled Scam, but it is a real $7,000 offer.", "The email said the PDF brief was “password-protected”, and Hemi's own safety check treats that word as a warning sign."],
-  ["A hidden-instruction block was listed twice in one warning.", "Cosmetic, but wrong."],
-  ["One reply draft said the creator “is indeed available”.", "Hemi should not promise availability for the creator. Managers must catch this when they review the draft."],
-  ["“April launch” was read as a deadline.", "It is the campaign launch, not a date the creator must deliver by."],
+// Written by hand after reading the results. Keep these true: re-read them after every `npm run eval`.
+const STILL_WRONG = [
+  ["f15: “April” is read as the deadline.", "The email mentions an April launch. It is not a date the creator must deliver by."],
+  ["f12 and f13: the contact field includes the email address.", "It should be the person's name only."],
+  ["f01: the deliverable is half translated (“one YouTube-Video”).", "The email is in German and says “ein YouTube-Video”. Hemi should keep the sender's words."],
+];
+const FIXED = [
+  ["f12, a real $7,000 offer, was labelled Scam.", "The brief was “password-protected” and the word alone set off the password warning. Now only a request for the reader's own password, login or code does, and the AI is told the same."],
+  ["A hidden-instruction block was listed twice in one warning.", "Each block is now listed once."],
+  ["One reply draft said the creator “is indeed available”.", "Drafts are now a fixed template that never agrees to a date, rate or availability."],
 ];
 
 export default function Results() {
@@ -22,18 +26,25 @@ export default function Results() {
   return (
     <>
       <h1 className="text-3xl font-extrabold">Blind-test results</h1>
-      <p className="mt-3 max-w-3xl text-muted">15 new, made-up emails were written together with their expected answers <b>before</b> Hemi ran on them, and the code was not changed to fit them. Run on {data.ranAt} with live Gemini ({models.join(", ")}; the stronger model had hit its free daily limit, so the fallback answered).</p>
+      <p className="mt-3 max-w-3xl text-muted">15 new, made-up emails were written together with their expected answers <b>before</b> Hemi ran on them. The first run, on {data.blind.ranAt}, was blind: the code had not been changed to fit them. Mistakes were then fixed and the same emails were run again on {data.ranAt} with live Gemini ({models.join(", ")}). That second run is <b>not</b> a blind test. The expected answers were not changed.</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{ok}/{total}</div><div className="mt-1 text-sm text-muted">labels correct</div></div>
-        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{total - ok}</div><div className="mt-1 text-sm text-muted">label wrong</div></div>
-        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{MISTAKES.length}</div><div className="mt-1 text-sm text-muted">mistakes found in total</div></div>
+        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{data.blind.labelScore}</div><div className="mt-1 text-sm text-muted">labels correct in the first, blind run</div></div>
+        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{ok}/{total}</div><div className="mt-1 text-sm text-muted">labels correct after the fixes (not blind)</div></div>
+        <div className="card p-5"><div className="text-4xl font-extrabold tabular-nums">{STILL_WRONG.length}</div><div className="mt-1 text-sm text-muted">detail mistakes still open</div></div>
       </div>
-      <p className="mt-3 text-sm text-muted">Fifteen emails is a small test. Treat this as an honest sample, not a guarantee.</p>
+      <p className="mt-3 text-sm text-muted">Fifteen emails is a small test, and AI answers can differ from one run to the next. Treat this as an honest sample, not a guarantee.</p>
 
-      <h2 className="mt-10 text-xl font-extrabold">Every mistake</h2>
+      <h2 className="mt-10 text-xl font-extrabold">Still wrong</h2>
       <ul className="mt-3 flex flex-col gap-3">
-        {MISTAKES.map(([t, d]) => (
+        {STILL_WRONG.map(([t, d]) => (
+          <li key={t} className="card p-4"><b>{t}</b><p className="mt-1 text-sm text-muted">{d}</p></li>
+        ))}
+      </ul>
+
+      <h2 className="mt-10 text-xl font-extrabold">Found earlier and since fixed</h2>
+      <ul className="mt-3 flex flex-col gap-3">
+        {FIXED.map(([t, d]) => (
           <li key={t} className="card p-4"><b>{t}</b><p className="mt-1 text-sm text-muted">{d}</p></li>
         ))}
       </ul>
