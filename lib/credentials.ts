@@ -27,7 +27,7 @@ const REQUESTS = [
 ];
 
 /** The sentence says not to do it, or the sender is the one handing something over. */
-const NOT_A_REQUEST = /(?<!\bif you )\b(?:never|not|don't|do not|won't|will not|no need to|without)\s+(?:[a-z]+\s+){0,3}?(?:ask|send|share|enter|need|require|provide|give)\w*|\bno (?:password|log-?in|sign-?up)\b|\b(?:we|i)(?:'ll|'ve| will| can| have| just)?\s+(?:send|share|email|give|forward|text)(?:ing|ed)?\s+(?:you\s+)?(?:over\s+)?(?:the|a|your)\b/i;
+const NOT_A_REQUEST = /(?<!\bif you (?:do )?)\b(?:never|not|don't|do not|won't|will not|no need to|without)\s+(?:[a-z]+\s+){0,3}?(?:ask|send|share|enter|need|require|provide|give)\w*|\bno (?:password|log-?in|sign-?up)\b|\b(?:we|i)(?:'ll|'ve| will| can| have| just)?\s+(?:send|share|email|give|forward|text)(?:ing|ed)?\s+(?:you\s+)?(?:over\s+)?(?:the|a|your)\b/i;
 
 /** The sentence that asks for the reader's credentials, or null. */
 export function credentialRequest(subject: string, body: string): string | null {
