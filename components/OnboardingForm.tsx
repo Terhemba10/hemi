@@ -42,7 +42,7 @@ export default function OnboardingForm({ defaultName }: { defaultName: string })
         </div>
       </fieldset>
       <div className="flex items-center gap-3">
-        <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Continue to my inbox"}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Continue to my inbox"}</button>
         {err && <span role="alert" className="text-sm text-red-700 dark:text-red-300">{err}</span>}
       </div>
     </form>

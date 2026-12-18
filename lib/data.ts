@@ -14,7 +14,7 @@ function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), "utf8")) as T;
 }
 
-let cache: { emails?: Email[]; creators?: Creator[]; brands?: Brand[]; saved?: Analysis[] } = {};
+const cache: { emails?: Email[]; creators?: Creator[]; brands?: Brand[]; saved?: Analysis[] } = {};
 
 export function getEmails(): Email[] {
   return (cache.emails ??= readJson<Email[]>("emails.json"));
@@ -67,6 +67,7 @@ export function dataSourceLabel(): string {
 
 import { analyzeOffline, analyzeUnjudged } from "./pipeline";
 import { getAnalyses, getPasted, getProfile, getSettings, selfCreator } from "./store";
+import { DEFAULT_SETTINGS } from "./settings-default";
 import { isUser, type Viewer } from "./viewer";
 
 export interface Row {
@@ -76,26 +77,29 @@ export interface Row {
 }
 
 /** Sample emails use the fixed pretend clock; the user's own emails use the real time. */
-export const nowFor = (e: Email) => (e.pasted ? new Date() : getNow());
+export const nowFor = (e: Email) => (e.pasted && !e.sample ? new Date() : getNow());
 
 /**
- * Everything the UI needs for one viewer, in one call.
- * The 25 sample emails (public made-up data) plus, for a signed-in user, their own emails.
- * Results come from the database; an email without a result gets the offline analysis (samples) or only the safety checks (own emails).
+ * Everything the UI needs for one viewer.
+ * - Demo: the 25 sample emails with their saved results (kept in code, nothing is stored).
+ * - Signed-in user: ONLY their own emails. Samples appear only if they pressed "Load sample emails".
  */
 export async function getRows(v: Viewer): Promise<Row[]> {
-  const [analyses, pasted, settings, profile] = await Promise.all([getAnalyses(v), getPasted(v), getSettings(v), getProfile(v)]);
-  const saved = new Map(getSavedDemoAnalyses().map((a) => [a.emailId, a]));
+  if (!isUser(v)) {
+    const saved = new Map(getSavedDemoAnalyses().map((a) => [a.emailId, a]));
+    const brands = getBrands();
+    const settings = DEFAULT_SETTINGS;
+    return getEmails().map((email) => {
+      const creator = getCreator(email.creatorId)!;
+      return { email, creator, analysis: saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, getNow()) };
+    });
+  }
+  const [analyses, own, settings, profile] = await Promise.all([getAnalyses(v), getPasted(v), getSettings(v), getProfile(v)]);
   const brands = getBrands();
   const me = profile ? selfCreator(profile) : null;
-  const rows = [...getEmails(), ...pasted].map((email) => {
-    const creator = email.pasted ? me! : getCreator(email.creatorId)!;
-    let analysis: Analysis | null = analyses[email.id] ?? null;
-    if (!analysis) {
-      if (email.pasted) analysis = analyzeUnjudged(email, creator, brands, nowFor(email));
-      else analysis = saved.get(email.id) ?? analyzeOffline(email, creator, brands, settings, getNow());
-    }
+  return own.map((email) => {
+    const creator = (email.sample ? getCreator(email.creatorId) : null) ?? me!;
+    const analysis = analyses[email.id] ?? (email.sample ? analyzeOffline(email, creator, brands, settings, getNow()) : analyzeUnjudged(email, creator, brands, nowFor(email)));
     return { email, creator, analysis };
   });
-  return isUser(v) ? rows : rows.filter((r) => !r.email.pasted);
 }

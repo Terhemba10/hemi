@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (viewer instanceof Response || !isOwner(viewer)) return NextResponse.json({ error: "Not found" }, { status: 404 }); // looks absent to everyone else
   const creatorId = typeof g.body.creatorId === "string" ? g.body.creatorId : "maya";
   if (!getCreator(creatorId)) return NextResponse.json({ error: "Unknown creator" }, { status: 400 });
-  let email;
+  let email: Awaited<ReturnType<typeof getLabeled>>;
   try {
     email = await getLabeled(String(g.body.id ?? ""), creatorId);
   } catch (e) {

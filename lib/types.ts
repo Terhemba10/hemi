@@ -34,6 +34,8 @@ export interface Email {
   body: string;
   /** True for emails the user pasted in (not part of the sample data). */
   pasted?: boolean;
+  /** True for a made-up sample email the user chose to load into their inbox (id starts with "s-"). */
+  sample?: boolean;
 }
 
 export const DEAL_FIELDS = ["brand", "contact", "budget", "deliverables", "deadline", "usageRights"] as const;

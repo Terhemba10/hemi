@@ -44,12 +44,12 @@ async function mk(v: ReturnType<typeof uv>, consent = true) {
 }
 
 describe("database: migrations and seed", () => {
-  it("creates every table and seeds the 25 made-up saved results into the shared scope", async () => {
+  it("creates every table and starts empty (no seeded or sample rows)", async () => {
     const d = await db();
     const tables = (await d.query<{ table_name: string }>("SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).map((r) => r.table_name);
     for (const t of ["users", "sessions", "login_tokens", "analyses", "drafts", "settings", "user_emails", "user_analyses", "usage_counters", "schema_migrations"]) expect(tables).toContain(t);
-    const n = await d.query<{ c: number }>("SELECT count(*)::int AS c FROM analyses WHERE scope='shared' AND kind='saved'");
-    expect(n[0].c).toBe(25);
+    expect((await d.query("SELECT 1 FROM analyses")).length).toBe(0);
+    expect((await d.query("SELECT 1 FROM user_emails")).length).toBe(0);
   });
   it("migrations are idempotent", async () => {
     const d = await openLocal();
@@ -89,7 +89,7 @@ describe("store: drafts, settings, own emails, encryption", () => {
     const u = await mk(uv("c"));
     const email = { ...getEmails()[0], id: "p-secret1", pasted: true, body: "SECRET-BODY-TEXT-12345" };
     await savePasted(u, email);
-    await saveAnalysis(u, { ...fakeLive("p-secret1"), reason: "SECRET-REASON-TEXT" }, false);
+    await saveAnalysis(u, { ...fakeLive("p-secret1"), reason: "SECRET-REASON-TEXT" });
     await saveDraft(u, { emailId: "p-secret1", text: "SECRET-DRAFT-TEXT", status: "draft", updatedAt: "" });
     const d = await db();
     const raw = JSON.stringify([await d.query("SELECT * FROM user_emails WHERE user_id=$1", [u.id]), await d.query("SELECT * FROM user_analyses WHERE user_id=$1", [u.id]), await d.query("SELECT * FROM drafts WHERE user_id=$1", [u.id])]);
@@ -98,16 +98,17 @@ describe("store: drafts, settings, own emails, encryption", () => {
     expect((await getAnalyses(u))["p-secret1"].reason).toBe("SECRET-REASON-TEXT");
     expect((await getDrafts(u))["p-secret1"].text).toBe("SECRET-DRAFT-TEXT");
   });
-  it("sample results are cached once in the shared scope and reused (no second AI call)", async () => {
+  it("a user's result is cached for that user only (no second AI call for them, none shared with others)", async () => {
     live.mockReset();
     live.mockResolvedValue(fakeLive("e03"));
     const v = await mk(uv("e"));
     const e03 = getEmails().find((e) => e.id === "e03")!;
-    const r1 = await analyzeEmail({ viewer: v, email: e03, persist: "shared", ipKey: "ip2", geminiKey: null });
-    const r2 = await analyzeEmail({ viewer: await mk(uv("f")), email: e03, persist: "shared", ipKey: "ip3", geminiKey: null });
+    const r1 = await analyzeEmail({ viewer: v, email: e03, persist: "owner", ipKey: "ip2", geminiKey: null });
+    const r2 = await analyzeEmail({ viewer: await mk(uv("f")), email: e03, persist: "owner", ipKey: "ip3", geminiKey: null });
     expect(r1.ok && !r1.cached).toBe(true);
-    expect(r2.ok && r2.cached).toBe(true);
-    expect(live).toHaveBeenCalledTimes(1);
+    expect(r2.ok && !r2.cached).toBe(true); // another user does not get this user's result
+    expect((await analyzeEmail({ viewer: v, email: e03, persist: "owner", ipKey: "ip2", geminiKey: null }) as { cached: boolean }).cached).toBe(true);
+    expect(live).toHaveBeenCalledTimes(2);
     expect((await getAnalyses(v)).e03.source).toBe("live");
   });
   it("a failed AI call does not use up the user's daily allowance, and shows a friendly message", async () => {
@@ -116,14 +117,14 @@ describe("store: drafts, settings, own emails, encryption", () => {
     process.env.LIMIT_USER_DAILY = "1";
     const v = await mk(uv("9"));
     const e04 = getEmails().find((e) => e.id === "e04")!;
-    const r = await analyzeEmail({ viewer: v, email: e04, persist: "shared", ipKey: "ip-fail", geminiKey: null });
+    const r = await analyzeEmail({ viewer: v, email: e04, persist: "owner", ipKey: "ip-fail", geminiKey: null });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.error).toMatch(/come back tomorrow/i);
       expect(r.error).not.toMatch(/429|RESOURCE|secret-detail|HTTP/);
     }
     live.mockResolvedValue(fakeLive("e04"));
-    expect((await analyzeEmail({ viewer: v, email: e04, persist: "shared", ipKey: "ip-fail", geminiKey: null })).ok).toBe(true);
+    expect((await analyzeEmail({ viewer: v, email: e04, persist: "owner", ipKey: "ip-fail", geminiKey: null })).ok).toBe(true);
   });
 });
 

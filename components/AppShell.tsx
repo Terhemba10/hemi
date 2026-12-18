@@ -72,7 +72,9 @@ function AccountBox({ account }: { account: Account }) {
 export default function AppShell({ children, counts, account }: { children: React.ReactNode; counts: Record<string, number>; account: Account }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (path) setOpen(false); // close the mobile menu after navigating
+  }, [path]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
@@ -100,7 +102,7 @@ export default function AppShell({ children, counts, account }: { children: Reac
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
-        <button className="btn btn-ghost !px-2.5" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-menu">
+        <button type="button" className="btn btn-ghost !px-2.5" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-menu">
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
         <Brand />
@@ -108,14 +110,14 @@ export default function AppShell({ children, counts, account }: { children: Reac
 
       {/* Mobile slide-out menu (from the left) */}
       <div className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
-        <div className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`} onClick={() => setOpen(false)} />
+        <button type="button" tabIndex={-1} aria-label="Close menu" className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`} onClick={() => setOpen(false)} />
         <div
           id="mobile-menu"
           role="dialog"
           aria-label="Menu"
           className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface shadow-xl transition-transform duration-200 ${open ? "translate-x-0" : "-translate-x-full"}`}
         >
-          <button className="btn btn-ghost absolute right-3 top-3 !px-2" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>
+          <button type="button" className="btn btn-ghost absolute right-3 top-3 !px-2" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
           {sidebar(() => setOpen(false))}

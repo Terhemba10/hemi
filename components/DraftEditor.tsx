@@ -42,11 +42,11 @@ export default function DraftEditor({ emailId, initialText, initialStatus }: { e
         className="w-full rounded-xl border border-line bg-sunken p-3.5 text-[15px] leading-relaxed outline-none focus:border-brand"
       />
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button className="btn btn-primary" onClick={() => save("approved")} disabled={busy || !text.trim()}>
+        <button type="button" className="btn btn-primary" onClick={() => save("approved")} disabled={busy || !text.trim()}>
           {status === "approved" ? "✓ Approved" : "Approve draft"}
         </button>
-        <button className="btn btn-ghost" onClick={() => save("draft")} disabled={busy}>Save edits</button>
-        <button className="btn btn-ghost" onClick={copy}>Copy</button>
+        <button type="button" className="btn btn-ghost" onClick={() => save("draft")} disabled={busy}>Save edits</button>
+        <button type="button" className="btn btn-ghost" onClick={copy}>Copy</button>
         <span role="status" className="text-sm text-muted">{msg}</span>
       </div>
       <p className="mt-2 text-xs text-muted">Hemi never sends email. “Approve” only marks this draft as ready for you to send yourself.</p>

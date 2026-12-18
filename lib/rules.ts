@@ -23,7 +23,7 @@ function extractDeliverables(body: string): string | null {
   const matches = [...body.matchAll(DELIV_RE)];
   if (!matches.length) return null;
   const first = matches[0];
-  let start = first.index!;
+  const start = first.index!;
   let end = start + first[0].length;
   for (const m of matches.slice(1)) {
     const gap = body.slice(end, m.index!);

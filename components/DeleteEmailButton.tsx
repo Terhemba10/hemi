@@ -13,8 +13,8 @@ export default function DeleteEmailButton({ emailId }: { emailId: string }) {
     }
   }
   return ask ? (
-    <span className="inline-flex items-center gap-2 text-sm">Delete this email and its draft? <button className="btn !bg-red-700 !text-white" onClick={del}>Yes, delete</button><button className="btn btn-ghost" onClick={() => setAsk(false)}>Keep</button></span>
+    <span className="inline-flex items-center gap-2 text-sm">Delete this email and its draft? <button type="button" className="btn !bg-red-700 !text-white" onClick={del}>Yes, delete</button><button type="button" className="btn btn-ghost" onClick={() => setAsk(false)}>Keep</button></span>
   ) : (
-    <button className="btn btn-ghost" onClick={() => setAsk(true)}>Delete email</button>
+    <button type="button" className="btn btn-ghost" onClick={() => setAsk(true)}>Delete email</button>
   );
 }

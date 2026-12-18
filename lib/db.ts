@@ -43,7 +43,7 @@ export async function openLocal(dataDir?: string): Promise<Db> {
 
 const g = globalThis as unknown as { __hemiDb?: Promise<Db> };
 
-/** The shared connection. Local (PGlite) is migrated and seeded automatically; Neon is migrated with `npm run db:migrate`. */
+/** The shared connection. Local (PGlite) is migrated automatically (no seed data: new accounts start empty); Neon is migrated with `npm run db:migrate`. */
 export function db(): Promise<Db> {
   return (g.__hemiDb ??= (async () => {
     const url = process.env.DATABASE_URL?.trim();
@@ -52,8 +52,6 @@ export function db(): Promise<Db> {
       throw new Error("DATABASE_URL is not set. Add a Neon connection string in the project's environment variables.");
     const local = await openLocal(process.env.PGLITE_DIR || undefined);
     await runMigrations(local);
-    const { seed } = await import("./seed");
-    await seed(local);
     return local;
   })());
 }

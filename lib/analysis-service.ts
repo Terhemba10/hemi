@@ -20,7 +20,7 @@ export const CONSENT_TEXT =
 export const FRIENDLY_AI_ERROR = "Hemi's free AI is busy or out of allowance right now. Your saved results are still here. Please come back tomorrow.";
 
 export async function creatorFor(v: Viewer, email: Email): Promise<Creator | null> {
-  if (!email.pasted) return getCreator(email.creatorId) ?? null;
+  if (email.sample) return getCreator(email.creatorId) ?? null;
   const p = await getProfile(v);
   return p ? selfCreator(p) : null;
 }
@@ -31,8 +31,8 @@ export async function needsConsent(v: Viewer, ownKey: boolean): Promise<boolean>
   return !(await getProfile(v))?.consentAt;
 }
 
-/** persist: "shared" = sample emails (one cache for everyone), "owner" = this user only, "none" = nothing is stored. */
-export async function analyzeEmail(a: { viewer: Viewer; email: Email; persist: "shared" | "owner" | "none"; ipKey: string; geminiKey: string | null; force?: boolean }): Promise<AnalyzeResult> {
+/** persist: "owner" = saved for this user only (encrypted), "none" = nothing is stored. */
+export async function analyzeEmail(a: { viewer: Viewer; email: Email; persist: "owner" | "none"; ipKey: string; geminiKey: string | null; force?: boolean }): Promise<AnalyzeResult> {
   if (!isUser(a.viewer)) return { ok: false, status: 403, error: "The demo shows saved results only. Sign in to analyse emails." };
   const creator = await creatorFor(a.viewer, a.email);
   if (!creator) return { ok: false, status: 400, error: "Unknown creator." };
@@ -54,7 +54,7 @@ export async function analyzeEmail(a: { viewer: Viewer; email: Email; persist: "
     await r.release(); // nothing useful was produced, so it does not count against the user
     return { ok: false, status: 503, error: FRIENDLY_AI_ERROR };
   }
-  if (a.persist !== "none") await saveAnalysis(a.viewer, analysis, a.persist === "shared");
+  if (a.persist !== "none") await saveAnalysis(a.viewer, analysis);
   return { ok: true, analysis, cached: false };
 }
 

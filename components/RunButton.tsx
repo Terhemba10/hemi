@@ -45,7 +45,7 @@ export default function RunButton({ emailIds, label }: { emailIds: string[]; lab
 
   return (
     <span className="inline-flex max-w-xl flex-col items-start gap-1">
-      <button className="btn btn-primary" onClick={run} disabled={busy || emailIds.length === 0}>
+      <button type="button" className="btn btn-primary" onClick={run} disabled={busy || emailIds.length === 0}>
         {busy && prog ? `Analysing ${prog.done + prog.failed}/${prog.total}…` : label}
       </button>
       {prog && !busy && <span role="status" className="text-xs text-muted">Done: {prog.done} analysed{prog.failed ? `, ${prog.failed} failed` : ""}.</span>}

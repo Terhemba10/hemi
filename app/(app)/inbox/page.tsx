@@ -3,6 +3,7 @@ import { Confidence, CreatorChip, Empty, LABEL_DISPLAY, LabelBadge, PageHeader, 
 import PasteBox from "@/components/PasteBox";
 import RunButton from "@/components/RunButton";
 import OwnKeyField from "@/components/OwnKeyField";
+import SamplesButton from "@/components/SamplesButton";
 import ConsentCard from "@/components/ConsentCard";
 import { CONSENT_TEXT } from "@/lib/analysis-service";
 import { requireViewer } from "@/lib/auth";
@@ -21,14 +22,16 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const viewer = await requireViewer();
   const all = await getRows(viewer);
   const rows = all
-    .filter((r) => (!label || r.analysis?.label === label) && (!src || (src === "mine" ? !!r.email.pasted : !r.email.pasted)))
+    .filter((r) => (!label || r.analysis?.label === label) && (!src || (src === "mine" ? !r.email.sample : !!r.email.sample)))
     .sort((a, b) => b.email.receivedAt.localeCompare(a.email.receivedAt));
   const count = (l: string) => all.filter((r) => r.analysis?.label === l).length;
   const isUser = viewer.kind === "user";
   const profile = await getProfile(viewer);
   const consented = !isFreePlan() || !!profile?.consentAt;
-  const mine = all.filter((r) => r.email.pasted);
-  const todo = isUser && consented ? mine.filter((r) => r.analysis?.source !== "live").map((r) => r.email.id) : [];
+  const mine = all.filter((r) => !r.email.sample);
+  const samples = all.filter((r) => r.email.sample);
+  const empty = isUser && all.length === 0;
+  const todo = isUser && consented ? all.filter((r) => r.analysis?.source !== "live").map((r) => r.email.id) : [];
   const pending = todo.length;
   const href = (p: { label?: string; src?: string }) => {
     const q = new URLSearchParams();
@@ -47,37 +50,47 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       </PageHeader>
 
       {isUser && isFreePlan() && !consented && <ConsentCard text={CONSENT_TEXT} />}
-      {isUser && mine.length === 0 && (
-        <div className="mb-6 rounded-2xl border border-line bg-gradient-to-br from-brand/10 via-transparent to-accent/10 p-6 text-center">
+      {empty && (
+        <div className="mb-6 rounded-2xl border border-line bg-gradient-to-br from-brand/10 via-transparent to-accent/10 p-8 text-center">
           <div className="text-3xl" aria-hidden>📬</div>
-          <h2 className="mt-2 text-lg font-extrabold">Your inbox is empty</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Add an email below to see Hemi at work. The sample emails underneath are made up, so you can explore first.</p>
+          <h2 className="mt-2 text-xl font-extrabold">No emails yet</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Paste an email or upload one as a text or .eml file, and Hemi will label it, show its evidence and draft a reply for you to copy. Only you can see what you add.</p>
+          <p className="mt-4 text-xs text-muted">Just want a look first? <SamplesButton loaded={false} small /></p>
         </div>
       )}
-      {isUser && <PasteBox consented={consented} />}
+      {isUser && <PasteBox consented={consented} prominent={empty} />}
+      {samples.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-accent/60 bg-accent/15 px-4 py-2.5 text-sm">
+          <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-ink">Sample</span>
+          <span className="min-w-0 flex-1">{samples.length} made-up sample emails are loaded so you can explore. They are not real mail.</span>
+          <SamplesButton loaded small />
+        </div>
+      )}
       {isUser && <OwnKeyField />}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {!empty && <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Brand deals" value={count("Real deal")} tone="good" hint="Ready to prioritise" />
         <Stat label="Need a look" value={count("Unclear") + count("Needs checking")} tone="warn" hint={`${count("Needs checking")} to verify, ${count("Unclear")} unclear`} />
         <Stat label="Scams caught" value={count("Scam")} tone="bad" hint="No replies drafted" />
         <Stat label="Spam" value={count("Spam")} hint="Ignored" />
-      </div>
+      </div>}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Filters">
+      {!empty && <nav className="mb-4 flex flex-wrap items-center gap-2" aria-label="Filters">
         <Link href={href({ label: undefined })} className={chip(!label)}>All</Link>
         {LABELS.map((l) => <Link key={l} href={href({ label: l })} className={chip(label === l)}>{LABEL_DISPLAY[l]} <span className="opacity-70">{count(l)}</span></Link>)}
         {isUser && (
-          <>
-            <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
-            <Link href={href({ src: undefined })} className={chip(!src)}>Everything</Link>
-            <Link href={href({ src: "mine" })} className={chip(src === "mine")}>My emails <span className="opacity-70">{mine.length}</span></Link>
-            <Link href={href({ src: "samples" })} className={chip(src === "samples")}>Samples</Link>
-          </>
+          samples.length > 0 && (
+              <>
+                <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
+                <Link href={href({ src: undefined })} className={chip(!src)}>Everything</Link>
+                <Link href={href({ src: "mine" })} className={chip(src === "mine")}>My emails <span className="opacity-70">{mine.length}</span></Link>
+                <Link href={href({ src: "samples" })} className={chip(src === "samples")}>Samples <span className="opacity-70">{samples.length}</span></Link>
+              </>
+            )
         )}
-      </div>
+      </nav>}
 
-      {rows.length === 0 ? (
+      {empty ? null : rows.length === 0 ? (
         <Empty>No emails match these filters.</Empty>
       ) : (
         <ul className="card divide-y divide-line overflow-hidden">
@@ -91,7 +104,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                   </div>
                   <div className="truncate text-[15px] font-semibold">{email.subject}</div>
                   <p className="mt-1 line-clamp-2 text-sm text-muted">{a ? a.reason : "Not analysed yet."}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{email.pasted ? <span className="text-xs font-semibold text-brand-dark dark:text-white">My email</span> : <CreatorChip creator={c} /> }{a && (a.injections?.length ?? 0) > 0 && <span className="text-xs font-semibold text-red-700 dark:text-red-300">hidden AI instructions</span>}{a && a.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{email.sample ? <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink">Sample</span> : email.pasted ? <span className="text-xs font-semibold text-brand-dark dark:text-white">My email</span> : <CreatorChip creator={c} />}{a && (a.injections?.length ?? 0) > 0 && <span className="text-xs font-semibold text-red-700 dark:text-red-300">hidden AI instructions</span>}{a?.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
                 </div>
                 <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
                   <LabelBadge label={a?.label ?? null} />

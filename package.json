@@ -11,8 +11,8 @@
     "demo:generate": "tsx scripts/generate-demo.ts",
     "live:samples": "tsx --conditions react-server scripts/run-live.mts",
     "db:migrate": "tsx scripts/db.mts migrate",
-    "db:seed": "tsx scripts/db.mts seed",
-    "gmail:auth": "tsx scripts/gmail-auth.mts"
+    "gmail:auth": "tsx scripts/gmail-auth.mts",
+    "lint": "biome lint ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
@@ -22,6 +22,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",

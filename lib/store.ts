@@ -66,32 +66,15 @@ export function selfCreator(p: Profile): Creator {
   return { id: "me", name: p.name || "You", handle: "", niche: p.kind === "brand" ? "brand deals" : p.kind === "clients" ? "client work" : "general email", platforms: [], followers: 0, minRate: 0, email: p.email, bio: "", color: "#6D5EF6" };
 }
 
-/** Saved sample results < shared live results for samples < the user's own results. */
+/** The signed-in user's own results. Nothing else: no shared, seeded or sample rows are ever mixed in. The demo has none (its saved results come from code). */
 export async function getAnalyses(v: Viewer): Promise<Record<string, Analysis>> {
-  const d = await db();
-  const shared = await d.query<{ email_id: string; kind: string; data: Analysis }>("SELECT email_id, kind, data FROM analyses WHERE scope = 'shared'");
-  const out: Record<string, Analysis> = {};
-  for (const r of shared.filter((x) => x.kind === "saved")) out[r.email_id] = r.data;
-  for (const r of shared.filter((x) => x.kind === "live")) out[r.email_id] = r.data;
-  if (isUser(v)) {
-    const mine = await d.query<{ email_id: string; data: string }>("SELECT email_id, data FROM user_analyses WHERE user_id = $1", [v.id]);
-    for (const r of mine) out[r.email_id] = decryptJson<Analysis>(r.data);
-  }
-  return out;
+  if (!isUser(v)) return {};
+  const mine = await (await db()).query<{ email_id: string; data: string }>("SELECT email_id, data FROM user_analyses WHERE user_id = $1", [v.id]);
+  return Object.fromEntries(mine.map((r) => [r.email_id, decryptJson<Analysis>(r.data)]));
 }
 
-/** Sample emails share one cache (they are public sample data). Everything else is the user's own and encrypted. */
-export async function saveAnalysis(v: Viewer, a: Analysis, shared: boolean) {
-  const d = await db();
-  if (shared) {
-    await d.query(
-      `INSERT INTO analyses (scope, email_id, kind, data) VALUES ('shared', $1, 'live', $2::jsonb)
-       ON CONFLICT (scope, email_id, kind) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-      [a.emailId, JSON.stringify(a)],
-    );
-    return;
-  }
-  await d.query(
+export async function saveAnalysis(v: Viewer, a: Analysis) {
+  await (await db()).query(
     `INSERT INTO user_analyses (user_id, email_id, data) VALUES ($1, $2, $3)
      ON CONFLICT (user_id, email_id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
     [uid(v), a.emailId, encryptJson(a)],
@@ -119,10 +102,35 @@ export async function deleteDraft(v: Viewer, emailId: string): Promise<boolean> 
   return r.length > 0;
 }
 
+/** Every email in the user's own inbox (pasted, uploaded, or optional samples they chose to load). */
 export async function getPasted(v: Viewer): Promise<Email[]> {
   if (!isUser(v)) return [];
   const rows = await (await db()).query<{ data: string }>("SELECT data FROM user_emails WHERE user_id = $1 ORDER BY created_at DESC", [v.id]);
   return rows.map((r) => ({ ...decryptJson<Email>(r.data), pasted: true }));
+}
+
+/** The optional "Load sample emails" button. Copies the 25 made-up emails (and their saved offline results) into the user's own inbox, flagged as samples. Never automatic. */
+export async function loadSamples(v: Viewer, samples: Email[], saved: Analysis[]): Promise<number> {
+  const d = await db();
+  const me = uid(v);
+  for (const e of samples) {
+    const id = "s-" + e.id;
+    await d.query("INSERT INTO user_emails (user_id, id, data) VALUES ($1, $2, $3) ON CONFLICT (user_id, id) DO NOTHING", [me, id, encryptJson({ ...e, id, pasted: true, sample: true })]);
+  }
+  for (const a of saved) {
+    if (!samples.some((e) => e.id === a.emailId)) continue;
+    const id = "s-" + a.emailId;
+    await d.query("INSERT INTO user_analyses (user_id, email_id, data) VALUES ($1, $2, $3) ON CONFLICT (user_id, email_id) DO NOTHING", [me, id, encryptJson({ ...a, emailId: id })]);
+  }
+  return samples.length;
+}
+/** "Remove samples": deletes only the loaded samples with their results and drafts. The user's own emails are untouched. */
+export async function removeSamples(v: Viewer): Promise<void> {
+  const d = await db();
+  const me = uid(v);
+  await d.query("DELETE FROM user_emails WHERE user_id = $1 AND id LIKE 's-%'", [me]);
+  await d.query("DELETE FROM user_analyses WHERE user_id = $1 AND email_id LIKE 's-%'", [me]);
+  await d.query("DELETE FROM drafts WHERE user_id = $1 AND email_id LIKE 's-%'", [me]);
 }
 export async function getOwnEmail(v: Viewer, id: string): Promise<Email | null> {
   if (!isUser(v)) return null;

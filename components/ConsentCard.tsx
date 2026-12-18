@@ -26,7 +26,7 @@ export default function ConsentCard({ text }: { text: string }) {
         <span>I understand, and I agree to send text of the emails I choose to analyse to Google&apos;s free Gemini API.</span>
       </label>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn btn-primary" disabled={!ok || busy} onClick={accept}>{busy ? "Saving…" : "Continue"}</button>
+        <button type="button" className="btn btn-primary" disabled={!ok || busy} onClick={accept}>{busy ? "Saving…" : "Continue"}</button>
         <span className="text-xs text-muted">You can keep using the offline analyzer and the sample emails without agreeing.</span>
         {err && <span role="alert" className="text-sm text-red-700 dark:text-red-300">{err}</span>}
       </div>

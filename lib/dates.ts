@@ -23,7 +23,6 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 /** Lowercase and strip accents. Same length for normal (precomposed) text, so indexes still line up. */
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-const NUM = "(\\d+(?:[.,]\\d+)*)";
 const P_ISO = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 const P_DAYFIRST = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th|o)?\\.?\\s+(?:de\\s+|of\\s+|d['’]\\s?)?(${MONTH_ALT})\\b(?:,?\\s+(?:de\\s+|del\\s+)?(\\d{4}))?`);
 const P_MONTHFIRST = new RegExp(`\\b(${MONTH_ALT})\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4}))?`);
@@ -53,7 +52,7 @@ function withYear(now: Date, month: number, day: number, year?: number): Date {
 const validDay = (y: number, m: number, d: number) => d >= 1 && d <= lastDay(y || 2027, m);
 
 export function parseDeadlineDetailed(text: string | null | undefined, now: Date): DeadlineReading {
-  if (!text || !text.trim()) return { date: null, precision: "none" };
+  if (!text?.trim()) return { date: null, precision: "none" };
   const t = fold(text);
   let m: RegExpMatchArray | null;
 

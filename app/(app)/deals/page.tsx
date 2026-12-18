@@ -37,7 +37,7 @@ export default async function DealsPage() {
               <li key={r.email.id}>
                 <Link href={`/inbox/${r.email.id}`} className="card block p-4 transition-colors hover:border-brand sm:p-5">
                   <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-sm font-extrabold tabular-nums" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
+                    <span role="img" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken text-sm font-extrabold tabular-nums" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
                     <div className="min-w-0 flex-1 basis-60">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-lg font-extrabold">{d.brand.value ?? "Brand not stated"}</span>

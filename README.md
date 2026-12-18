@@ -13,7 +13,8 @@ Hemi **never sends email**, never opens links or attachments, and never invents 
 - **Privacy controls.** Terms and Privacy pages (the Privacy page changes with `GEMINI_PLAN`), **Export my data** (JSON download), **Delete my account** (typed confirmation, removes everything). Email bodies, results and drafts are encrypted at rest (AES-256-GCM, `ENCRYPTION_KEY`). Email content is never logged.
 - **Free vs paid Gemini.** `GEMINI_PLAN=free` (default): before the first analysis the user must tick a consent box (stored with a timestamp). Without consent only the offline rule-based checks run. Obvious personal data (names in email addresses, phone numbers, long digit strings) is replaced by placeholders before text is sent, and put back in the result. `GEMINI_PLAN=paid`: no consent screen, no stripping, and the Privacy page says the paid API is used.
 - **Limits.** Per user per day (default 8), per IP per day (40), whole site per day (200), all UTC and atomic. At the limit the user sees saved results and a friendly "come back tomorrow" message, never a raw error. The remaining count is always shown. 429/5xx from Google are retried with backoff and a queue; a failed call does not use up the allowance.
-- **Demo.** "Try the demo" is read-only: 25 made-up emails with saved results, no AI, no writes, no stored data.
+- **Clean start.** A new account has zero emails, results and drafts: only what the user adds (paste, or upload a .txt/.eml file). Sample emails are never loaded automatically. An optional "Load sample emails" button copies the 25 made-up emails into the user's own inbox, marked **Sample**; "Remove samples" deletes them again.
+- **Demo.** "Try the demo" (`/demo`) is read-only: the 25 made-up emails and their saved results are kept in code, nothing is written to the database and no AI runs.
 - **Gmail.** Off for public users and no Gmail scope is requested at sign-in. A read-only owner-only connection exists behind `OWNER_GMAIL_ENABLED` (see below).
 
 ## Architecture
@@ -69,7 +70,7 @@ Other commands: `npm test`, `npm run build`, `npm run typecheck`, `npm run demo:
 ## Deploy (Vercel + Neon, both free tiers)
 
 1. **Database.** Create a Neon project; put the pooled connection string in `DATABASE_URL`.
-2. **Migrate.** `npm run db:migrate` (plain SQL in `db/migrations/`; `002_multiuser.sql` replaces the old shared-sandbox tables and deletes their data). `npm run db:seed` loads the saved sample results.
+2. **Migrate.** `npm run db:migrate` (plain SQL in `db/migrations/`; `002_multiuser.sql` replaces the old shared-sandbox tables and deletes their data). There is no seed step: new accounts start empty.
 3. **Vercel env vars** (names only; see `.env.example`): `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_PLAN`, `ENCRYPTION_KEY` (32 random bytes, base64; **losing it makes stored data unreadable**), `IP_HASH_SALT`, `APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. `vercel.json` sets the framework.
 4. **Google OAuth.** Web client; Authorised JavaScript origin = `APP_URL`; redirect URI = `<APP_URL>/api/auth/google/callback`. Keep the OAuth app in *Testing* until you choose to publish (then only listed test users can sign in).
 5. Deploy: `npx vercel deploy --prod`.
@@ -147,7 +148,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (157 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run typecheck` and `npm run build` are clean.
+`npm test` (166 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 
@@ -157,7 +158,8 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 ## Known limitations (read this)
 
 - **Free mode is not private.** Google may use text sent to the free Gemini API to improve its products. Hemi asks for consent and strips obvious personal data, but the stripping is best effort (names in the body text, addresses and company names are not removed).
-- **No lint step.** `typescript-eslint` does not support TypeScript 7 yet, so ESLint is not set up; `tsc` and the tests are the checks.
+- **Lint** uses Biome (ESLint's TypeScript parser does not support TypeScript 7 yet). A few noisy rules are off (see `biome.json`).
+- Uploads accept plain-text emails (.txt, .eml) only, not PDF or Word.
 - **Accuracy.** Blind test: 14 of 15 labels right (`data/eval-results.json`). Known mistakes: a real $7,000 offer was marked Scam because the email said "password-protected"; a duplicated hidden-instruction warning; one draft overstated availability; "April launch" read as a deadline. These were left unfixed so the numbers stay honest.
 - Offline rules were tuned on the 25 samples and will not generalise to arbitrary mail.
 - The "kind of email" chosen at onboarding only tunes draft wording; it does not change classification.

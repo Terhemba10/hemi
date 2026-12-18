@@ -1,17 +1,31 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { parseEmailFile } from "@/lib/email-file";
 import { aiHeaders } from "@/lib/client-key";
 
-export default function PasteBox({ consented }: { consented: boolean }) {
+export default function PasteBox({ consented, prominent }: { consented: boolean; prominent?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [notice, setNotice] = useState<{ id: string; text: string } | null>(null);
   const [f, setF] = useState({ fromName: "", fromAddress: "", replyTo: "", subject: "", attachments: "", body: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setErr("");
+    if (file.size > 200_000) return setErr("That file is too large (200 KB maximum).");
+    if (!/\.(txt|eml|text)$/i.test(file.name) && !file.type.startsWith("text/") && file.type !== "message/rfc822") return setErr("Upload a plain-text email: .txt or .eml. For other documents, copy the text and paste it.");
+    const text = await file.text();
+    setF({ ...f, ...parseEmailFile(text) });
+    setOpen(true);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,14 +48,17 @@ export default function PasteBox({ consented }: { consented: boolean }) {
   const input = "w-full rounded-xl border border-line bg-sunken px-3 py-2 text-sm outline-none focus:border-brand";
   const label = "mb-1 block text-xs font-semibold text-muted";
   return (
-    <section className="card mb-6 p-4 sm:p-5" aria-label="Add an email">
-      <button className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>
-          <span className="text-base font-extrabold">Add an email</span>
-          <span className="ml-2 text-sm text-muted">Paste an email. {consented ? "Hemi analyses it with AI." : "Until you accept the free-mode notice, only the offline safety checks run."} It is saved encrypted, for you only.</span>
-        </span>
-        <span className="text-muted" aria-hidden>{open ? "−" : "+"}</span>
-      </button>
+    <section id="add-email" className="card mb-6 p-4 sm:p-5" aria-label="Add an email">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-base font-extrabold">Add an email</div>
+          <p className="text-sm text-muted">{consented ? "Hemi analyses it with AI." : "Until you accept the free-mode notice, only the offline safety checks run."} Saved encrypted, for you only.</p>
+        </div>
+        <button type="button" className={`btn ${prominent ? "btn-primary" : "btn-ghost"}`} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Close" : "Paste an email"}</button>
+        <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>Upload a document</button>
+        <input ref={fileRef} type="file" accept=".txt,.eml,.text,text/plain,message/rfc822" className="sr-only" tabIndex={-1} aria-label="Upload an email file (.txt or .eml)" onChange={onFile} />
+      </div>
+      {err && !open && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{err}</p>}
       {open && (
         <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="pb-subject">Subject</label><input id="pb-subject" className={input} value={f.subject} onChange={set("subject")} /></div>

@@ -8,3 +8,6 @@ data/runtime/
 
 .vercel
 .env*
+
+# local DB backups
+backups/

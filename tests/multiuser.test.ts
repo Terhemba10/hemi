@@ -12,7 +12,9 @@ vi.mock("@/lib/pipeline", async (orig) => ({ ...(await orig<typeof import("@/lib
 import { createSession, upsertUser } from "@/lib/auth";
 import { db, resetDbForTests } from "@/lib/db";
 import { getEmails } from "@/lib/data";
-import { getAnalyses, getDrafts, getOwnEmail, getPasted, getProfile, saveAnalysis } from "@/lib/store";
+import { getAnalyses, getDrafts, getOwnEmail, getPasted, getProfile, saveAnalysis, savePasted } from "@/lib/store";
+import { getRows } from "@/lib/data";
+import { POST as samplesRoute } from "@/app/api/samples/route";
 import { POST as analyze } from "@/app/api/analyze/route";
 import { POST as paste } from "@/app/api/paste/route";
 import { DELETE as delDraft, POST as saveDraftRoute } from "@/app/api/drafts/route";
@@ -43,6 +45,11 @@ async function signUp(email: string, opts: { consent?: boolean; onboarded?: bool
   if (opts.onboarded !== false) await d.query("UPDATE users SET name='N', email_kind='brand', onboarded_at=now() WHERE id=$1", [u.id]);
   if (opts.consent) await d.query("UPDATE users SET free_consent_at=now() WHERE id=$1", [u.id]);
   return { id: u.id, token, email };
+}
+/** Puts one of the user's own emails in their inbox (as if pasted) and returns its id. */
+async function addOwn(U: { id: string; email: string }, n: string) {
+  await savePasted({ kind: "user", id: U.id, email: U.email }, { ...getEmails()[0], id: "p-" + n, pasted: true });
+  return "p-" + n;
 }
 const as = (u: { token: string } | null) => { state.cookie = u?.token ?? ""; state.demo = false; };
 const pasteBody = (text = "Hi, we would like to sponsor you. Budget $2,000. Call +1 415 555 0134.") => ({ fromAddress: "jane.doe@brandco.com", fromName: "Jane", subject: "Sponsorship", body: text });
@@ -172,7 +179,7 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
   it("without consent: AI is refused, pasted emails get offline checks only, nothing reaches the AI", async () => {
     const U = await signUp("noconsent@x.com", { consent: false });
     as(U);
-    const sample = await analyze(req("POST", "/api/analyze", { emailId: "e03" }));
+    const sample = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e03") }));
     expect(sample.status).toBe(403);
     expect((await sample.json()).consent).toBe(true);
     const r = await (await paste(req("POST", "/api/paste", pasteBody()))).json();
@@ -189,41 +196,41 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
     expect((await consentRoute(req("POST", "/api/consent", { accepted: true }))).status).toBe(200);
     const p = await getProfile({ kind: "user", id: U.id, email: U.email });
     expect(p?.consentAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect((await analyze(req("POST", "/api/analyze", { emailId: "e05" }))).status).toBe(200);
+    expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e05") }))).status).toBe(200);
     expect(live).toHaveBeenCalledTimes(1);
   });
   it("paid plan skips the consent screen", async () => {
     process.env.GEMINI_PLAN = "paid";
     const U = await signUp("paidmode@x.com", { consent: false });
     as(U);
-    expect((await analyze(req("POST", "/api/analyze", { emailId: "e06" }))).status).toBe(200);
+    expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e06") }))).status).toBe(200);
     expect(live).toHaveBeenCalledTimes(1);
   });
   it("an unknown GEMINI_PLAN value means free (safe default)", async () => {
     process.env.GEMINI_PLAN = "enterprise";
     const U = await signUp("unknownplan@x.com", { consent: false });
     as(U);
-    expect((await analyze(req("POST", "/api/analyze", { emailId: "e07" }))).status).toBe(403);
+    expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e07") }))).status).toBe(403);
   });
   it("when the daily limit is reached: friendly message, saved results stay, nothing is charged twice", async () => {
     process.env.LIMIT_USER_DAILY = "1";
     const U = await signUp("limited@x.com", { consent: true });
     as(U);
-    expect((await analyze(req("POST", "/api/analyze", { emailId: "e08" }))).status).toBe(200);
-    const r = await analyze(req("POST", "/api/analyze", { emailId: "e09" }));
+    expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e08") }))).status).toBe(200);
+    const r = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e09") }));
     expect(r.status).toBe(429);
     const j = await r.json();
     expect(j.capped).toBe("user");
     expect(j.error).toMatch(/come back tomorrow/i);
     expect(j.error).toMatch(/saved results/i);
-    expect((await getAnalyses({ kind: "user", id: U.id, email: U.email })).e08.source).toBe("live"); // still there
+    expect((await getAnalyses({ kind: "user", id: U.id, email: U.email }))["p-e08"].source).toBe("live"); // still there
     expect(live).toHaveBeenCalledTimes(1);
   });
   it("the site-wide cap stops everyone with a friendly message", async () => {
     process.env.LIMIT_GLOBAL_DAILY = "0";
     const U = await signUp("globalcap@x.com", { consent: true });
     as(U);
-    const r = await analyze(req("POST", "/api/analyze", { emailId: "e10" }));
+    const r = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e10") }));
     expect(r.status).toBe(429);
     expect((await r.json()).capped).toBe("global");
   });
@@ -232,8 +239,57 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
 describe("saveAnalysis keeps other users' results apart", () => {
   it("per-user results are stored under the owner only", async () => {
     const A = await signUp("sa-a@x.com"), B = await signUp("sa-b@x.com");
-    await saveAnalysis({ kind: "user", id: A.id, email: A.email }, fakeLive("p-own"), false);
+    await saveAnalysis({ kind: "user", id: A.id, email: A.email }, fakeLive("p-own"));
     expect((await getAnalyses({ kind: "user", id: B.id, email: B.email }))["p-own"]).toBeUndefined();
     expect(getEmails().length).toBe(25);
+  });
+});
+
+describe("clean start: real accounts show only their own data", () => {
+  const view = (U: { id: string; email: string }) => ({ kind: "user" as const, id: U.id, email: U.email });
+  it("a brand-new user sees zero emails, zero results and zero drafts", async () => {
+    const U = await signUp("fresh@x.com", { consent: true });
+    expect(await getRows(view(U))).toEqual([]);
+    expect(await getAnalyses(view(U))).toEqual({});
+    expect(await getDrafts(view(U))).toEqual({});
+    const d = await db();
+    for (const t of ["user_emails", "user_analyses", "drafts"]) expect((await d.query(`SELECT 1 FROM ${t} WHERE user_id=$1`, [U.id])).length, t).toBe(0);
+  });
+  it("signing up and onboarding never put sample emails in the account", async () => {
+    const U = await signUp("onboarding-clean@x.com", { onboarded: false });
+    as(U);
+    expect((await onboardingRoute(req("POST", "/api/onboarding", { name: "Sam", kind: "brand" }))).status).toBe(200);
+    expect(await getRows(view(U))).toEqual([]);
+  });
+  it("the database starts with no seeded or shared analyses", async () => {
+    expect((await (await db()).query("SELECT 1 FROM analyses")).length).toBe(0);
+  });
+  it("the demo still shows the 25 sample emails from code, and stores nothing", async () => {
+    const d = await db();
+    const before = JSON.stringify([await d.query("SELECT count(*) FROM user_emails"), await d.query("SELECT count(*) FROM user_analyses"), await d.query("SELECT count(*) FROM users")]);
+    state.cookie = ""; state.demo = true;
+    expect((await getRows({ kind: "demo", id: "demo" })).length).toBe(25);
+    expect(JSON.stringify([await d.query("SELECT count(*) FROM user_emails"), await d.query("SELECT count(*) FROM user_analyses"), await d.query("SELECT count(*) FROM users")])).toBe(before);
+  });
+  it("Load sample emails is optional: samples are flagged, can be removed, and only touch the caller", async () => {
+    const A = await signUp("samples-a@x.com", { consent: true }), B = await signUp("samples-b@x.com", { consent: true });
+    as(A);
+    const own = await addOwn(A, "keepme");
+    expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(200);
+    const rows = await getRows(view(A));
+    expect(rows.filter((r) => r.email.sample).length).toBe(25);
+    expect(rows.every((r) => r.email.sample || r.email.id === own)).toBe(true);
+    expect(rows.find((r) => r.email.sample)!.email.id).toMatch(/^s-/);
+    expect(await getRows(view(B))).toEqual([]); // B is untouched
+    expect((await samplesRoute(req("POST", "/api/samples", { action: "remove" }))).status).toBe(200);
+    const after = await getRows(view(A));
+    expect(after.map((r) => r.email.id)).toEqual([own]); // own email survives
+    expect((await (await db()).query("SELECT 1 FROM user_analyses WHERE user_id=$1 AND email_id LIKE 's-%'", [A.id])).length).toBe(0);
+  });
+  it("signed-out and demo visitors can not load samples", async () => {
+    as(null);
+    expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(401);
+    state.demo = true;
+    expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(403);
   });
 });

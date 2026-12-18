@@ -1,11 +1,9 @@
 /**
  * npm run db:migrate   applies db/migrations to DATABASE_URL (a Neon connection string)
- * npm run db:seed      loads the made-up data (saved sample results)
  * The connection string is read from .env.local or the environment and is never printed.
  */
 import fs from "node:fs";
 import { openNeon, runMigrations } from "../lib/db";
-import { seed } from "../lib/seed";
 
 for (const f of [".env.local", ".env"]) {
   if (!fs.existsSync(f)) continue;
@@ -22,8 +20,7 @@ if (!url) {
 const cmd = process.argv[2];
 const db = await openNeon(url);
 if (cmd === "migrate") console.log("applied:", (await runMigrations(db)).join(", ") || "nothing new");
-else if (cmd === "seed") console.log("seeded", await seed(db), "saved results");
 else {
-  console.error("usage: db.mts migrate|seed");
+  console.error("usage: db.mts migrate");
   process.exit(1);
 }
