@@ -772,3 +772,34 @@ describe("12. helpers", () => {
     expect(e.attachments).toEqual(["notes.txt"]);
   });
 });
+
+describe("13. the Connect button works under the site's Content-Security-Policy", () => {
+  it("the page does not use a form post to Google (form-action 'self' would block the redirect); it uses the fetch button", () => {
+    const fs = require("node:fs") as typeof import("node:fs");
+    const page = fs.readFileSync("app/(app)/gmail/page.tsx", "utf8");
+    expect(page).not.toMatch(/<form[^>]*api\/gmail\/start/);
+    expect(page).toContain("GmailConnectButton");
+    expect(fs.readFileSync("next.config.mjs", "utf8")).toContain("form-action 'self'");
+  });
+  it("the start route answers a fetch with JSON {url} and sets the state cookie", async () => {
+    const A = await signUp("json-a@x.com");
+    as(A);
+    const r = await startRoute(new Request(`${ORIGIN}/api/gmail/start`, { method: "POST", headers: { host: "localhost:3000", origin: ORIGIN, accept: "application/json", "x-forwarded-for": "203.0.113.200" } }));
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(new URL(j.url).origin).toBe("https://accounts.google.com");
+    expect(r.headers.get("set-cookie")).toMatch(/hemi_gmail=/);
+  });
+  it("when the beta is full a fetch gets a clear message, not a silent redirect", async () => {
+    process.env.GMAIL_USER_CAP = "0";
+    const A = await signUp("json-b@x.com");
+    as(A);
+    const r = await startRoute(new Request(`${ORIGIN}/api/gmail/start`, { method: "POST", headers: { host: "localhost:3000", origin: ORIGIN, accept: "application/json", "x-forwarded-for": "203.0.113.201" } }));
+    expect(r.status).toBe(409);
+    expect((await r.json()).error).toMatch(/Gmail beta is full/);
+  });
+  it("signed out gets a 401 the button can explain", async () => {
+    const r = await startRoute(new Request(`${ORIGIN}/api/gmail/start`, { method: "POST", headers: { host: "localhost:3000", origin: ORIGIN, accept: "application/json", "x-forwarded-for": "203.0.113.202" } }));
+    expect(r.status).toBe(401);
+  });
+});

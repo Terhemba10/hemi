@@ -162,7 +162,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (309 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
+`npm test` (313 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import GmailConnectButton from "@/components/GmailConnectButton";
 import GmailDisconnect from "@/components/GmailDisconnect";
 import { PageHeader } from "@/components/ui";
 import { getViewer } from "@/lib/auth";
@@ -39,7 +40,7 @@ export default async function GmailPage({ searchParams }: { searchParams: Promis
           {st.needsReconnect && (
             <div className="rounded-lg border border-accent/60 bg-accent/15 px-3 py-2 text-sm">
               <p className="font-semibold">{RECONNECT_TEXT}</p>
-              <form action="/api/gmail/start" method="post" className="mt-2"><button type="submit" className="btn btn-primary">Reconnect Gmail</button></form>
+              <div className="mt-2 flex flex-wrap gap-3"><GmailConnectButton label="Reconnect Gmail" /></div>
             </div>
           )}
           <p className="text-sm text-muted">Hemi reads up to {FIRST_IMPORT_MAX} emails from the last {IMPORT_DAYS} days the first time, then up to {LATER_SYNC_MAX} new ones each time you open the inbox or press Refresh.</p>
@@ -57,10 +58,10 @@ export default async function GmailPage({ searchParams }: { searchParams: Promis
             <li><b>You can disconnect any time</b> from Settings or here. That takes the permission back at Google and deletes the emails Hemi brought in. Emails you pasted or uploaded stay.</li>
           </ul>
           <p className="mt-3 text-sm text-muted">Hemi asks for the Google permission “View your email messages and settings” (<code className="font-mono">gmail.readonly</code>) and nothing more. Beta limit: {gmailCap()} people.</p>
-          <form action="/api/gmail/start" method="post" className="mt-5 flex flex-wrap gap-3">
-            <button type="submit" className="btn btn-primary">Continue to Google</button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <GmailConnectButton />
             <Link href="/inbox" className="btn btn-ghost">No thanks</Link>
-          </form>
+          </div>
         </section>
       )}
     </>
