@@ -11,3 +11,15 @@ data/runtime/
 
 # local DB backups
 backups/
+
+# demo video and any media: never committed
+demo-video/
+*.mp4
+*.mov
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.ogg
+*.flac
