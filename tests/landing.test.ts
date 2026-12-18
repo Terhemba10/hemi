@@ -22,6 +22,10 @@ describe("landing hero", () => {
     for (const c of [".lp-row", ".lp-row::after", ".lp-badge", ".lp-warn", ".lp-detail", ".lp-envelope"]) expect(reduced).toContain(c);
     expect(reduced).toContain("animation: none !important");
   });
+  it("makes Try the demo the primary button, with the Google button as the outlined one", () => {
+    expect(page).toContain("<DemoButton big />");
+    expect(css).toMatch(/\.google-btn \{[^}]*border: 1px solid #747775; background: #fff/);
+  });
   it("keeps Google's colours to the official sign-in button, and names Gmail only as text", () => {
     for (const src of [mock, css.replace(/\.google-btn[^\n]*/g, "")]) expect(src).not.toMatch(/#(EA4335|4285F4|FBBC05|34A853)/i);
     expect(mock).not.toMatch(/gmail|google/i);

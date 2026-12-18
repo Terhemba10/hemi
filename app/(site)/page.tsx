@@ -31,7 +31,7 @@ export default async function Landing() {
           <p className="mt-4 text-lg text-muted">Hemi spots real brand deals, catches scams and drafts replies for you to copy. {gmailEnabled() ? "Connect your Gmail (beta, read-only), or paste and upload emails." : "Paste or upload the emails you want checked."}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {canSignIn && <GoogleButton />}
-            <DemoButton big ghost={canSignIn} />
+            <DemoButton big />
           </div>
           <p className="mt-3 text-sm text-muted">{canSignIn ? "Signing in asks only for your email address. " : ""}The demo uses sample emails only and stores nothing.</p>
         </div>
