@@ -1,5 +1,5 @@
 import { classifyOffline, extractBudgetStrict, extractDealOffline } from "./rules";
-import { buildCheckingDraft, buildDraft } from "./draft";
+import { buildDraft } from "./draft";
 import { ASK_BANK, ASK_CODES, ASK_TAX, detectSignals, redactSpans, spanForText, type SignalResult, type Span } from "./signals";
 import { emptyDeal, groundDeal, searchableText, type ParsedClassification } from "./parse";
 import { parseAmount, formatMoney } from "./money";
@@ -173,7 +173,7 @@ export function analyzeUnjudged(email: Email, creator: Creator, brands: Brand[],
 
 /** Live analysis with an AI provider. Falls back to the offline rules if every provider fails. */
 export async function analyzeLive(email: Email, creator: Creator, brands: Brand[], settings: Settings, now: Date): Promise<Analysis> {
-  const { classifyWithAI, draftWithAI } = await import("./ai");
+  const { classifyWithAI } = await import("./ai");
   const sig = detectSignals(email, brands);
   const notes: string[] = [];
   let parsed: ParsedClassification;
@@ -199,17 +199,7 @@ export async function analyzeLive(email: Email, creator: Creator, brands: Brand[
   const a = finalizeAnalysis({ email, creator, parsed, sig, source, now, notes, brands });
   a.provider = provider;
   a.model = model;
-  if (a.label === "Needs checking") {
-    a.draft = buildCheckingDraft({ email, creator, deal: a.deal, settings }); // fixed template: shares no financial details
-  } else if (a.label === "Real deal" || a.label === "Unclear") {
-    try {
-      const safeEmail = redactSpans(email, collectSpans(email, sig, parsed).spans); // the AI writing the draft never sees injected text
-      a.draft = source === "live" ? (await draftWithAI({ email: safeEmail, creator, deal: a.deal, settings })).text : buildDraft({ email, creator, deal: a.deal, label: a.label, settings });
-      if (!a.draft) throw new Error("empty draft");
-    } catch {
-      a.draft = buildDraft({ email, creator, deal: a.deal, label: a.label, settings });
-      a.notes.push("Draft written from a template because the AI draft call failed.");
-    }
-  }
+  // Drafts are always built from a fixed first-person template (never written by an AI), so they can not promise anything or leak details.
+  a.draft = buildDraft({ email, creator, deal: a.deal, label: a.label, settings });
   return a;
 }

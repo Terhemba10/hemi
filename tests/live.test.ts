@@ -41,7 +41,7 @@ describe("live path with Claude (SDK mocked, no network)", () => {
     expect(a).toMatchObject({ source: "live", provider: "claude" });
     expect(a.model).toBeTruthy();
     expect(a.deal.budget.value).toBe("$2,000");
-    expect(a.draft).toBe("Hi Marcus, thanks!");
+    expect(a.draft).toMatch(/^Hi Marcus,\n\nThank you for reaching out/);
   });
 
   it("falls back to offline rules when the API fails, and says so", async () => {
@@ -63,7 +63,7 @@ describe("live path with Gemini (fetch mocked, no network)", () => {
     setFetchForTests(answer({ label: "Real deal", confidence: 91, reason: "clear", deal: { budget: { value: "$2,000", quote: "$2,000" } } }) as unknown as typeof fetch);
     const a = await run("e02");
     expect(a).toMatchObject({ source: "live", provider: "gemini", model: "gemini-3.8-flash", label: "Real deal" });
-    expect(a.draft).toBe("Hi, thanks for your note.");
+    expect(a.draft).toMatch(/I.m interested/); // drafts are a fixed first-person template, never AI text
   });
 
   it("drops invented values", async () => {

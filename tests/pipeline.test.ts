@@ -99,10 +99,10 @@ describe("missing fields stay missing", () => {
   it("drafts ask for exactly the missing details and nothing else", () => {
     const d = run("e06").a.draft!;
     expect(d).toContain("budget");
-    expect(d).toContain("deadline");
+    expect(d).toMatch(/posting date/);
     expect(d).not.toMatch(/which brand/);
     const full = run("e01").a;
-    expect(full.draft).not.toContain("could you send over");
+    expect(full.draft).not.toContain("the fee or budget"); // e01 states its budget, so it is not asked for again
   });
 });
 

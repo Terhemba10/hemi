@@ -2,7 +2,7 @@
 
 **Live: <https://hemi-zeta.vercel.app>** — sign in with Google to use your own emails, or press "Try the demo" (sample emails only, nothing stored).
 
-**An AI teammate for your inbox.** Paste or upload the emails you receive (brand deals, client requests, anything). Hemi labels each one (Brand deal, Needs checking, Scam, Spam, Unclear), pulls out the details, shows its evidence, warns about scams and hidden instructions, ranks real deals by urgency and value, and drafts a reply for you to copy.
+**An AI teammate for your inbox.** Paste or upload the emails you receive (brand deals, client requests, anything). Hemi labels each one (Brand deal, Needs checking, Scam, Spam, Unclear), pulls out the details, shows its evidence, warns about scams and hidden instructions, ranks real deals by urgency and value, and drafts a first-person reply for you to copy.
 
 Hemi **never sends email**, never opens links or attachments, and never invents a value.
 
@@ -34,7 +34,7 @@ browser ──► Next.js 16 (App Router, Vercel) ──► Postgres (Neon)
 - Emails are **untrusted data**. The prompt wraps them in tags and says so; instructions inside an email are flagged, never followed.
 - A deterministic layer (code, not AI) checks lookalike domains, reply-to mismatches, password/money requests, overpayment cheques, risky links and attachments, pressure wording and AI-directed instructions. `finalizeAnalysis` overrides the label and discards deal details if the AI was fooled (tested).
 - A value is kept only if its quote appears in the email; otherwise it shows "Not stated". No currency conversion.
-- No reply drafts for scams or spam; drafts never share bank or tax details. Drafts are suggestions to copy.
+- No reply drafts for scams or spam; drafts never share bank or tax details. Drafts are suggestions to copy. **Drafts are a fixed template, never written by an AI**: first person ("I", "my"), thank the sender by name, show interest, ask for the missing details (contract and payment terms, usage length, revision rounds, full posting date with year, sender address), say nothing is confirmed until agreed in writing, never agree to rates, dates or availability, and are signed exactly once with your onboarding name.
 - Abuse protection: same-origin check, JSON only, body-size caps, per-IP request rate, security headers (CSP, HSTS, frame, referrer, permissions), no-store on `/api`.
 
 ## Setup (Windows 11, 8 GB RAM is fine)
@@ -149,7 +149,7 @@ The made-up emails, creators and brands are JSON files; everything the user chan
 
 ## Tests
 
-`npm test` (192 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
+`npm test` (233 tests, in-memory Postgres, no network, every AI provider mocked): classification and safety pipeline, all 25 sample labels, injection handling, providers (retries on 429/503, fallback, cooldown, key redaction), limits, abuse guard, own-key, Gmail, and the multi-user suite: user A cannot read, update or delete user B's emails, drafts, results or settings through any route (404), demo is read-only, consent required (no consent = offline only), paid switch, limit and global cap messages, account export and deletion (cascade), encryption at rest, onboarding, PII redaction round-trip, 429 handling. `npm run lint` (Biome), `npm run typecheck` and `npm run build` are clean.
 
 ## AI tools used
 

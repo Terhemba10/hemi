@@ -2,9 +2,9 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { complete, type Completion } from "./providers";
 import { makeRedactor, type Redactor } from "./pii";
-import { CLASSIFY_SYSTEM, DRAFT_SYSTEM, classifyUser, draftUser } from "./prompts";
+import { CLASSIFY_SYSTEM, classifyUser } from "./prompts";
 import { parseClassification, type ParsedClassification } from "./parse";
-import type { Creator, Deal, Email, ScamSign, Settings } from "./types";
+import type { Creator, Email, ScamSign, } from "./types";
 
 /** Free mode: personal data is replaced before text goes to Gemini and put back in the answer. */
 const policy = new AsyncLocalStorage<{ redactor: Redactor }>();
@@ -23,10 +23,3 @@ export async function classifyWithAI(email: Email, creator: Creator, checks: Sca
   return { parsed: parseClassification(r ? r.restoreJson(c.text) : c.text), meta: { provider: c.provider, model: c.model, skipped: c.skipped } };
 }
 
-export async function draftWithAI(opts: { email: Email; creator: Creator; deal: Deal; settings: Settings }): Promise<{ text: string; meta: AIMeta }> {
-  const r = policy.getStore()?.redactor;
-  const email = r ? scrubEmail(opts.email, r) : opts.email;
-  const deal = r ? (Object.fromEntries(Object.entries(opts.deal).map(([k, f]) => [k, { ...f, value: f.value ? r.redact(f.value) : f.value }])) as Deal) : opts.deal;
-  const c = await complete({ system: DRAFT_SYSTEM, user: draftUser(email, opts.creator, deal, opts.settings), maxTokens: 1200, json: false });
-  return { text: (r ? r.restore(c.text) : c.text).trim(), meta: { provider: c.provider, model: c.model, skipped: c.skipped } };
-}
