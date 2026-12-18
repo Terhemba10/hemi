@@ -35,11 +35,13 @@
 }
 
 html, body { background: var(--bg); color: var(--fg); }
+body { background-image: radial-gradient(900px 400px at 100% -10%, rgba(109,94,246,.12), transparent 60%), radial-gradient(700px 360px at -10% 0%, rgba(255,194,71,.12), transparent 60%); background-attachment: fixed; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid #6D5EF6; outline-offset: 2px; border-radius: 6px; }
 .dark :focus-visible { outline-color: #FFC247; }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(23,19,46,.04), 0 8px 24px -16px rgba(59,43,196,.25); }
+.dark .card { box-shadow: 0 8px 24px -16px rgba(0,0,0,.6); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 10px; padding: .55rem .95rem; font-size: .875rem; font-weight: 600; transition: background .15s, opacity .15s, border-color .15s; cursor: pointer; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primary { color: #fff; background: linear-gradient(135deg, #6D5EF6, #3B2BC4); }

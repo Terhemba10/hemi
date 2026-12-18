@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DraftEditor from "@/components/DraftEditor";
+import DeleteEmailButton from "@/components/DeleteEmailButton";
 import RunButton from "@/components/RunButton";
 import { Avatar, CheckTag, Confidence, LabelBadge, SeverityTag, SourceTag } from "@/components/ui";
 import { dealChecks } from "@/lib/checks";
@@ -9,7 +10,9 @@ import { getNow, getRows } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
 import { hasApiKey } from "@/lib/pipeline";
 import { defang } from "@/lib/signals";
-import { getDrafts } from "@/lib/store";
+import { getDrafts, getProfile } from "@/lib/store";
+import { isFreePlan } from "@/lib/plan";
+import { isUser } from "@/lib/viewer";
 import { DEAL_FIELDS, DEAL_FIELD_LABELS, DEAL_LABELS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +65,8 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
               <div className="flex flex-col items-start gap-3">
                 <LabelBadge label={null} big />
                 <p className="text-muted">Hemi has not looked at this email yet.</p>
-                {hasApiKey() && <RunButton emailIds={[email.id]} label="Analyse with AI" />}
+                {isUser(viewer) && hasApiKey() && (!isFreePlan() || (await getProfile(viewer))?.consentAt) && <RunButton emailIds={[email.id]} label="Analyse with AI" />}
+                {isUser(viewer) && email.pasted && <DeleteEmailButton emailId={email.id} />}
               </div>
             ) : (
               <>

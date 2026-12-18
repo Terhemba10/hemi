@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Avatar, LabelBadge, PageHeader } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
 import { getCreators, getRows } from "@/lib/data";
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : Math.round(n / 1e3) + "K");
 
 export default async function CreatorsPage() {
-  const rows = await getRows(await requireViewer());
+  const viewer = await requireViewer();
+  if (viewer.kind === "user") redirect("/inbox"); // creators are part of the demo; signed-in users are their own "creator"
+  const rows = await getRows(viewer);
   return (
     <>
       <PageHeader title="Creators" subtitle="The creators you manage, and which emails are addressed to each of them." />
@@ -32,7 +35,7 @@ export default async function CreatorsPage() {
               <p className="mt-3 text-[15px] text-muted">{c.bio}</p>
               <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
                 <div className="rounded-xl bg-sunken p-3"><dt className="text-xs text-muted">Min. rate</dt><dd className="font-extrabold">{formatMoney(c.minRate)}</dd></div>
-                <div className="rounded-xl bg-sunken p-3"><dt className="text-xs text-muted">Real deals</dt><dd className="font-extrabold">{deals.length}</dd></div>
+                <div className="rounded-xl bg-sunken p-3"><dt className="text-xs text-muted">Brand deals</dt><dd className="font-extrabold">{deals.length}</dd></div>
                 <div className="rounded-xl bg-sunken p-3"><dt className="text-xs text-muted">Offers stated</dt><dd className="font-extrabold">{formatMoney(value)}</dd></div>
               </dl>
               <div className="mt-3 flex flex-wrap gap-1.5">{c.platforms.map((p) => <span key={p} className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold text-muted">{p}</span>)}</div>

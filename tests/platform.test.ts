@@ -14,10 +14,14 @@ import { LABEL_NAME, getLabeled, isOwner, listLabeled, setGmailFetchForTests } f
 import { bump, ipKey, reserve } from "@/lib/limits";
 import { complete, resetCooldowns, setFetchForTests, withUserGeminiKey } from "@/lib/providers";
 import { getAnalyses, getDrafts, getPasted, saveDraft, savePasted, saveSettings, getSettings } from "@/lib/store";
-import { sandboxViewer, userViewer } from "@/lib/viewer";
+import { demoViewer, userViewer } from "@/lib/viewer";
+import { getRows } from "@/lib/data";
+import { recordConsent, saveAnalysis } from "@/lib/store";
 import type { Analysis } from "@/lib/types";
 
 const saved = { ...process.env };
+/** A viewer with a valid uuid made from one hex character. */
+const uv = (c: string) => userViewer(`00000000-0000-0000-0000-${c.repeat(12)}`, `${c}@x.com`);
 beforeAll(() => {
   delete process.env.DATABASE_URL;
   resetDbForTests();
@@ -32,71 +36,92 @@ afterAll(() => resetDbForTests());
 
 const fakeLive = (emailId: string): Analysis => ({ emailId, label: "Real deal", confidence: 90, reason: "ok", signs: [], deal: {} as Analysis["deal"], draft: "Hi", source: "live", provider: "gemini", model: "m", analyzedAt: new Date().toISOString(), notes: [] });
 
+/** A user row in the test database (with an optional free-mode consent). */
+async function mk(v: ReturnType<typeof uv>, consent = true) {
+  await (await db()).query("INSERT INTO users (id, email, name, onboarded_at) VALUES ($1, $2, 'Test', now()) ON CONFLICT DO NOTHING", [v.id, v.email]);
+  if (consent) await recordConsent(v);
+  return v;
+}
+
 describe("database: migrations and seed", () => {
   it("creates every table and seeds the 25 made-up saved results into the shared scope", async () => {
     const d = await db();
     const tables = (await d.query<{ table_name: string }>("SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).map((r) => r.table_name);
-    for (const t of ["users", "sessions", "login_tokens", "analyses", "drafts", "settings", "pasted_emails", "usage_counters", "schema_migrations"]) expect(tables).toContain(t);
+    for (const t of ["users", "sessions", "login_tokens", "analyses", "drafts", "settings", "user_emails", "user_analyses", "usage_counters", "schema_migrations"]) expect(tables).toContain(t);
     const n = await d.query<{ c: number }>("SELECT count(*)::int AS c FROM analyses WHERE scope='shared' AND kind='saved'");
     expect(n[0].c).toBe(25);
   });
   it("migrations are idempotent", async () => {
     const d = await openLocal();
-    expect((await runMigrations(d)).length).toBeGreaterThan(0);
+    expect((await runMigrations(d)).length).toBeGreaterThan(1);
     expect(await runMigrations(d)).toEqual([]);
+  });
+  it("every user-data table has a user_id that cascades on delete", async () => {
+    const d = await db();
+    for (const t of ["user_emails", "user_analyses", "drafts", "settings", "sessions"]) {
+      const r = await d.query<{ c: number }>(
+        "SELECT count(*)::int AS c FROM information_schema.table_constraints tc JOIN information_schema.referential_constraints rc ON rc.constraint_name = tc.constraint_name WHERE tc.table_name = $1 AND tc.constraint_type = 'FOREIGN KEY' AND rc.delete_rule = 'CASCADE'",
+        [t],
+      );
+      expect(r[0].c, t).toBeGreaterThan(0);
+    }
   });
 });
 
-describe("store: drafts, settings, pasted emails", () => {
-  it("keeps drafts and settings per viewer", async () => {
-    const a = sandboxViewer("a".repeat(32)), b = sandboxViewer("b".repeat(32));
+describe("store: drafts, settings, own emails, encryption", () => {
+  it("keeps drafts and settings per user", async () => {
+    const a = await mk(uv("a")), b = await mk(uv("b"));
     await saveDraft(a, { emailId: "e02", text: "mine", status: "approved", updatedAt: "" });
     expect((await getDrafts(a)).e02).toMatchObject({ text: "mine", status: "approved" });
     expect((await getDrafts(b)).e02).toBeUndefined();
     await saveSettings(a, { managerName: "Zed", agencyName: "Z", signature: "s" });
     expect((await getSettings(a)).managerName).toBe("Zed");
-    expect((await getSettings(b)).managerName).toBe("Alex Morgan");
+    expect((await getSettings(b)).managerName).not.toBe("Zed");
   });
-  it("the sandbox cannot store pasted emails; signed-in users can, privately", async () => {
-    const sb = sandboxViewer("c".repeat(32));
-    const email = { ...getEmails()[0], id: "p-test1", pasted: true };
-    await expect(savePasted(sb, email)).rejects.toThrow(/sandbox/i);
-    expect(await getPasted(sb)).toEqual([]);
-    const u1 = userViewer("11111111-1111-1111-1111-111111111111", "u1@x.com"), u2 = userViewer("22222222-2222-2222-2222-222222222222", "u2@x.com");
-    await (await db()).query("INSERT INTO users (id,email) VALUES ($1,'u1@x.com'),($2,'u2@x.com') ON CONFLICT DO NOTHING", [u1.id, u2.id]);
-    await savePasted(u1, email);
-    expect((await getPasted(u1)).map((e) => e.id)).toEqual(["p-test1"]);
-    expect(await getPasted(u2)).toEqual([]);
+  it("the demo can read samples but can not write anything", async () => {
+    const dm = demoViewer();
+    await expect(savePasted(dm, { ...getEmails()[0], id: "p-x", pasted: true })).rejects.toThrow(/read-only/i);
+    await expect(saveDraft(dm, { emailId: "e02", text: "x", status: "draft", updatedAt: "" })).rejects.toThrow(/read-only/i);
+    expect(await getPasted(dm)).toEqual([]);
+    expect((await getRows(dm)).length).toBe(25);
   });
-  it("sandbox analysis with persist=none writes nothing to the database", async () => {
-    live.mockResolvedValue(fakeLive("p-x"));
+  it("stores email bodies, results and drafts encrypted, and returns them decrypted", async () => {
+    const u = await mk(uv("c"));
+    const email = { ...getEmails()[0], id: "p-secret1", pasted: true, body: "SECRET-BODY-TEXT-12345" };
+    await savePasted(u, email);
+    await saveAnalysis(u, { ...fakeLive("p-secret1"), reason: "SECRET-REASON-TEXT" }, false);
+    await saveDraft(u, { emailId: "p-secret1", text: "SECRET-DRAFT-TEXT", status: "draft", updatedAt: "" });
     const d = await db();
-    const before = (await d.query<{ c: number }>("SELECT (SELECT count(*) FROM analyses)::int + (SELECT count(*) FROM pasted_emails)::int AS c"))[0].c;
-    const r = await analyzeEmail({ viewer: sandboxViewer("d".repeat(32)), email: { ...getEmails()[0], id: "p-x", pasted: true }, persist: "none", ipKey: "ip1", geminiKey: null });
-    expect(r.ok).toBe(true);
-    const after = (await d.query<{ c: number }>("SELECT (SELECT count(*) FROM analyses)::int + (SELECT count(*) FROM pasted_emails)::int AS c"))[0].c;
-    expect(after).toBe(before);
+    const raw = JSON.stringify([await d.query("SELECT * FROM user_emails WHERE user_id=$1", [u.id]), await d.query("SELECT * FROM user_analyses WHERE user_id=$1", [u.id]), await d.query("SELECT * FROM drafts WHERE user_id=$1", [u.id])]);
+    for (const secret of ["SECRET-BODY-TEXT", "SECRET-REASON-TEXT", "SECRET-DRAFT-TEXT"]) expect(raw).not.toContain(secret);
+    expect((await getPasted(u))[0].body).toBe("SECRET-BODY-TEXT-12345");
+    expect((await getAnalyses(u))["p-secret1"].reason).toBe("SECRET-REASON-TEXT");
+    expect((await getDrafts(u))["p-secret1"].text).toBe("SECRET-DRAFT-TEXT");
   });
   it("sample results are cached once in the shared scope and reused (no second AI call)", async () => {
     live.mockReset();
     live.mockResolvedValue(fakeLive("e03"));
-    const v = sandboxViewer("e".repeat(32));
+    const v = await mk(uv("e"));
     const e03 = getEmails().find((e) => e.id === "e03")!;
     const r1 = await analyzeEmail({ viewer: v, email: e03, persist: "shared", ipKey: "ip2", geminiKey: null });
-    const r2 = await analyzeEmail({ viewer: sandboxViewer("f".repeat(32)), email: e03, persist: "shared", ipKey: "ip3", geminiKey: null });
+    const r2 = await analyzeEmail({ viewer: await mk(uv("f")), email: e03, persist: "shared", ipKey: "ip3", geminiKey: null });
     expect(r1.ok && !r1.cached).toBe(true);
     expect(r2.ok && r2.cached).toBe(true);
     expect(live).toHaveBeenCalledTimes(1);
     expect((await getAnalyses(v)).e03.source).toBe("live");
   });
-  it("a failed AI call does not use up the visitor's daily allowance", async () => {
+  it("a failed AI call does not use up the user's daily allowance, and shows a friendly message", async () => {
     live.mockReset();
-    live.mockResolvedValue({ ...fakeLive("e04"), source: "offline", notes: ["The AI call failed (x)"] });
-    process.env.LIMIT_VISITOR_DAILY = "1";
-    const v = sandboxViewer("9".repeat(32));
+    live.mockResolvedValue({ ...fakeLive("e04"), source: "demo-rules", notes: ["The AI call failed (Gemini HTTP 429: RESOURCE_EXHAUSTED secret-detail)"] });
+    process.env.LIMIT_USER_DAILY = "1";
+    const v = await mk(uv("9"));
     const e04 = getEmails().find((e) => e.id === "e04")!;
     const r = await analyzeEmail({ viewer: v, email: e04, persist: "shared", ipKey: "ip-fail", geminiKey: null });
     expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error).toMatch(/come back tomorrow/i);
+      expect(r.error).not.toMatch(/429|RESOURCE|secret-detail|HTTP/);
+    }
     live.mockResolvedValue(fakeLive("e04"));
     expect((await analyzeEmail({ viewer: v, email: e04, persist: "shared", ipKey: "ip-fail", geminiKey: null })).ok).toBe(true);
   });
@@ -108,17 +133,18 @@ describe("daily limits", () => {
     expect(results.filter(Boolean).length).toBe(3);
   });
   it("enforces per-visitor, per-IP and global caps with clear messages, and rolls back", async () => {
-    process.env.LIMIT_VISITOR_DAILY = "2";
+    process.env.LIMIT_USER_DAILY = "2";
     process.env.LIMIT_IP_DAILY = "100";
     process.env.LIMIT_GLOBAL_DAILY = "100";
-    const v = sandboxViewer("1".repeat(32));
+    const v = uv("1");
     expect((await reserve(v, "ipA", false)).ok).toBe(true);
     expect((await reserve(v, "ipA", false)).ok).toBe(true);
     const third = await reserve(v, "ipA", false);
     expect(third.ok).toBe(false);
     if (!third.ok) {
-      expect(third.scope).toBe("visitor");
-      expect(third.message).toMatch(/Saved results are still available/);
+      expect(third.scope).toBe("user");
+      expect(third.message).toMatch(/come back tomorrow/i);
+      expect(third.message).toMatch(/saved results/i);
       expect(third.message).toMatch(/00:00 UTC/);
     }
     // the IP counter was rolled back when the visitor cap failed: only 2 were really used
@@ -126,25 +152,25 @@ describe("daily limits", () => {
     expect(ipRow[0].count).toBe(2);
 
     process.env.LIMIT_GLOBAL_DAILY = "1"; // global counter already holds >= 2 from above
-    const g = await reserve(sandboxViewer("2".repeat(32)), "ipB", false);
+    const g = await reserve(uv("2"), "ipB", false);
     expect(g.ok).toBe(false);
     if (!g.ok) expect(g.scope).toBe("global");
 
     process.env.LIMIT_GLOBAL_DAILY = "1000";
     process.env.LIMIT_IP_DAILY = "1";
-    expect((await reserve(sandboxViewer("3".repeat(32)), "ipC", false)).ok).toBe(true);
-    const ip = await reserve(sandboxViewer("4".repeat(32)), "ipC", false);
+    expect((await reserve(uv("3"), "ipC", false)).ok).toBe(true);
+    const ip = await reserve(uv("4"), "ipC", false);
     expect(!ip.ok && ip.scope).toBe("ip");
   });
   it("with the visitor's own key the visitor and global caps do not apply", async () => {
-    process.env.LIMIT_VISITOR_DAILY = "0";
+    process.env.LIMIT_USER_DAILY = "0";
     process.env.LIMIT_GLOBAL_DAILY = "0";
-    expect((await reserve(sandboxViewer("5".repeat(32)), "ipD", true)).ok).toBe(true);
+    expect((await reserve(uv("5"), "ipD", true)).ok).toBe(true);
   });
   it("a limit of 0 blocks everything, including the first request of the day", async () => {
     expect(await bump("t-zero", "k", 0)).toBe(false);
     process.env.LIMIT_GLOBAL_DAILY = "0";
-    const r = await reserve(sandboxViewer("6".repeat(32)), "ipZ", false);
+    const r = await reserve(uv("6"), "ipZ", false);
     expect(r.ok).toBe(false);
   });
   it("stores only a salted hash of the IP address", () => {
@@ -231,16 +257,16 @@ describe("accounts and sessions", () => {
     const token = await createSession(u.id);
     const rows = await (await db()).query<{ id_hash: string }>("SELECT id_hash FROM sessions WHERE user_id=$1", [u.id]);
     expect(rows.some((r) => r.id_hash === token)).toBe(false); // raw token is never stored
-    expect((await viewerFromCookies(token, undefined))).toMatchObject({ kind: "user", email: "sess@example.com", owner: `user:${u.id}` });
+    expect((await viewerFromCookies(token, undefined))).toMatchObject({ kind: "user", email: "sess@example.com", id: u.id });
     await destroySession(token);
     expect(await viewerFromCookies(token, undefined)).toBeNull();
     const t2 = await createSession(u.id);
     await (await db()).query("UPDATE sessions SET expires_at = now() - interval '1 second'");
     expect(await viewerFromCookies(t2, undefined)).toBeNull();
   });
-  it("a visitor cookie makes a sandbox viewer; junk does not", async () => {
-    expect(await viewerFromCookies(undefined, "a".repeat(32))).toMatchObject({ kind: "sandbox" });
-    expect(await viewerFromCookies(undefined, "../../etc")).toBeNull();
+  it("the demo flag makes a demo viewer; junk does not", async () => {
+    expect(await viewerFromCookies(undefined, "1")).toMatchObject({ kind: "demo" });
+    expect(await viewerFromCookies(undefined, "yes")).toBeNull();
     expect(await viewerFromCookies("bogus", undefined)).toBeNull();
   });
   it("Google: checks issuer, audience, expiry, nonce and verified email", () => {
@@ -269,7 +295,7 @@ describe("owner Gmail mode", () => {
     on();
     expect(isOwner(userViewer("u", "Owner@Example.com"))).toBe(true);
     expect(isOwner(userViewer("u", "someone@else.com"))).toBe(false);
-    expect(isOwner(sandboxViewer("a".repeat(32)))).toBe(false);
+    expect(isOwner(demoViewer())).toBe(false);
     expect(isOwner(null)).toBe(false);
     delete process.env.GMAIL_REFRESH_TOKEN;
     expect(isOwner(userViewer("u", "owner@example.com"))).toBe(false);

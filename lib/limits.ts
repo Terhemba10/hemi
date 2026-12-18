@@ -9,8 +9,8 @@ import type { Viewer } from "./viewer";
 
 const num = (k: string, d: number) => (process.env[k] && !Number.isNaN(+process.env[k]!) ? +process.env[k]! : d);
 export const limits = () => ({
-  visitor: num("LIMIT_VISITOR_DAILY", 8),
-  ip: num("LIMIT_IP_DAILY", 25),
+  user: num("LIMIT_USER_DAILY", num("LIMIT_VISITOR_DAILY", 8)),
+  ip: num("LIMIT_IP_DAILY", 40),
   global: num("LIMIT_GLOBAL_DAILY", 200),
   byoIp: num("LIMIT_BYO_IP_DAILY", 100),
 });
@@ -37,11 +37,11 @@ async function used(scope: string, key: string): Promise<number> {
   return r[0]?.count ?? 0;
 }
 
-export type Reservation = { ok: true; release: () => Promise<void> } | { ok: false; scope: "visitor" | "ip" | "global"; message: string };
+export type Reservation = { ok: true; release: () => Promise<void> } | { ok: false; scope: "user" | "ip" | "global"; message: string };
 
-const RESET = "Counters reset at 00:00 UTC.";
+const RESET = "Your allowance renews at 00:00 UTC.";
 
-/** Takes one AI analysis from every budget that applies. With the visitor's own key only the IP budget applies. */
+/** Takes one AI analysis from every budget that applies. With the user's own key only the IP budget applies. */
 export async function reserve(v: Viewer, ipHashKey: string, ownKey: boolean): Promise<Reservation> {
   const L = limits();
   const taken: [string, string][] = [];
@@ -54,23 +54,24 @@ export async function reserve(v: Viewer, ipHashKey: string, ownKey: boolean): Pr
     return true;
   };
   if (ownKey) {
-    if (!(await take("ip-own-key", ipHashKey, L.byoIp))) return { ok: false, scope: "ip", message: `Too many analyses from this network today, even with your own key. ${RESET}` };
+    if (!(await take("ip-own-key", ipHashKey, L.byoIp))) return { ok: false, scope: "ip", message: "That is a lot of analyses from one network today. Please come back tomorrow. Your saved results are all still here." };
     return { ok: true, release };
   }
-  if (!(await take("ip", ipHashKey, L.ip))) return { ok: false, scope: "ip", message: `This network has used its ${L.ip} free AI analyses for today. Saved results are still available. ${RESET} You can also paste your own Gemini key to keep going.` };
-  if (!(await take("visitor", v.owner, L.visitor))) {
+  if (!(await take("ip", ipHashKey, L.ip))) return { ok: false, scope: "ip", message: `Hemi is in free mode and this network has used today's free analyses. Please come back tomorrow, your saved results are all still here. ${RESET}` };
+  if (!(await take("user", v.id, L.user))) {
     await release();
-    return { ok: false, scope: "visitor", message: `You have used your ${L.visitor} free AI analyses for today. Saved results are still available. ${RESET} You can also paste your own Gemini key to keep going.` };
+    return { ok: false, scope: "user", message: `You have used your ${L.user} free analyses for today. Come back tomorrow, your saved results are all still here. ${RESET}` };
   }
   if (!(await take("global", "all", L.global))) {
     await release();
-    return { ok: false, scope: "global", message: `Hemi's free AI budget for today is used up (${L.global} analyses across all visitors). Saved results are still available. ${RESET} You can also paste your own Gemini key.` };
+    return { ok: false, scope: "global", message: `Hemi's free AI allowance for everyone is used up for today. Come back tomorrow, your saved results are all still here. ${RESET}` };
   }
   return { ok: true, release };
 }
 
 export async function usageToday(v: Viewer, ipHashKey: string) {
   const L = limits();
-  const [visitor, ip, global] = await Promise.all([used("visitor", v.owner), used("ip", ipHashKey), used("global", "all")]);
-  return { visitor: { used: visitor, limit: L.visitor }, ip: { used: ip, limit: L.ip }, global: { used: global, limit: L.global } };
+  const [user, ip, global] = await Promise.all([used("user", v.id), used("ip", ipHashKey), used("global", "all")]);
+  const left = Math.max(0, Math.min(L.user - user, L.ip - ip, L.global - global));
+  return { user: { used: user, limit: L.user }, ip: { used: ip, limit: L.ip }, global: { used: global, limit: L.global }, left };
 }

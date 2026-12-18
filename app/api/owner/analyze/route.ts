@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyzeEmail } from "@/lib/analysis-service";
-import { getViewer } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { getBrands, getCreator, getNow } from "@/lib/data";
 import { getLabeled, isOwner } from "@/lib/gmail";
 import { guard } from "@/lib/guard";
@@ -12,8 +12,8 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   const g = await guard(req, { maxBytes: 1_000, rpm: 20 });
   if (g instanceof NextResponse) return g;
-  const viewer = await getViewer();
-  if (!isOwner(viewer)) return NextResponse.json({ error: "Not found" }, { status: 404 }); // looks absent to everyone else
+  const viewer = await apiUser();
+  if (viewer instanceof Response || !isOwner(viewer)) return NextResponse.json({ error: "Not found" }, { status: 404 }); // looks absent to everyone else
   const creatorId = typeof g.body.creatorId === "string" ? g.body.creatorId : "maya";
   if (!getCreator(creatorId)) return NextResponse.json({ error: "Unknown creator" }, { status: 400 });
   let email;
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });
   }
   if (!email) return NextResponse.json({ error: `That message does not carry the “Hemi test” label.` }, { status: 403 });
-  const r = await analyzeEmail({ viewer: viewer!, email, persist: "none", ipKey: g.ipKey, geminiKey: g.geminiKey });
+  const r = await analyzeEmail({ viewer, email, persist: "none", ipKey: g.ipKey, geminiKey: g.geminiKey });
   if (r.ok) return NextResponse.json({ sandbox: true, email, analysis: r.analysis });
   return NextResponse.json({ sandbox: true, email, analysis: analyzeUnjudged(email, getCreator(creatorId)!, getBrands(), getNow(), r.error), notice: r.error, capped: r.capped ?? null });
 }

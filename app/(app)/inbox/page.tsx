@@ -1,49 +1,64 @@
 import Link from "next/link";
-import { Confidence, CreatorChip, Empty, LabelBadge, PageHeader, SourceTag, Stat } from "@/components/ui";
+import { Confidence, CreatorChip, Empty, LABEL_DISPLAY, LabelBadge, PageHeader, SourceTag, Stat } from "@/components/ui";
 import PasteBox from "@/components/PasteBox";
 import RunButton from "@/components/RunButton";
 import OwnKeyField from "@/components/OwnKeyField";
+import ConsentCard from "@/components/ConsentCard";
+import { CONSENT_TEXT } from "@/lib/analysis-service";
 import { requireViewer } from "@/lib/auth";
-import { getCreators, getNow, getRows } from "@/lib/data";
+import { getNow, getRows } from "@/lib/data";
+import { isFreePlan } from "@/lib/plan";
+import { getProfile } from "@/lib/store";
 import { formatWaited } from "@/lib/dates";
-import { hasApiKey } from "@/lib/pipeline";
 import { LABELS } from "@/lib/types";
 
 export const metadata = { title: "Inbox" };
 export const dynamic = "force-dynamic";
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ label?: string; creator?: string }> }) {
-  const { label, creator } = await searchParams;
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ label?: string; src?: string }> }) {
+  const { label, src } = await searchParams;
   const now = getNow();
   const viewer = await requireViewer();
   const all = await getRows(viewer);
   const rows = all
-    .filter((r) => (!label || r.analysis?.label === label) && (!creator || r.creator.id === creator))
+    .filter((r) => (!label || r.analysis?.label === label) && (!src || (src === "mine" ? !!r.email.pasted : !r.email.pasted)))
     .sort((a, b) => b.email.receivedAt.localeCompare(a.email.receivedAt));
   const count = (l: string) => all.filter((r) => r.analysis?.label === l).length;
-  const todo = all.filter((r) => r.analysis?.source !== "live" && !r.analysis?.unjudged).map((r) => r.email.id);
+  const isUser = viewer.kind === "user";
+  const profile = await getProfile(viewer);
+  const consented = !isFreePlan() || !!profile?.consentAt;
+  const mine = all.filter((r) => r.email.pasted);
+  const todo = isUser && consented ? mine.filter((r) => r.analysis?.source !== "live").map((r) => r.email.id) : [];
   const pending = todo.length;
-  const href = (p: { label?: string; creator?: string }) => {
+  const href = (p: { label?: string; src?: string }) => {
     const q = new URLSearchParams();
     const l = "label" in p ? p.label : label;
-    const c = "creator" in p ? p.creator : creator;
+    const c = "src" in p ? p.src : src;
     if (l) q.set("label", l);
-    if (c) q.set("creator", c);
+    if (c) q.set("src", c);
     return `/inbox${q.size ? "?" + q : ""}`;
   };
   const chip = (active: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset transition-colors ${active ? "bg-brand text-white ring-brand" : "bg-surface text-muted ring-line hover:text-fg"}`;
 
   return (
     <>
-      <PageHeader title="Inbox" subtitle="Every brand email, labelled with a confidence score and a short reason. Hemi treats each email as untrusted and never opens its links or attachments.">
+      <PageHeader title="Inbox" subtitle="Every email, labelled with a confidence score and a short reason. Hemi treats each email as untrusted, never opens its links or attachments, and never sends anything.">
         {pending > 0 && <RunButton emailIds={todo} label={`Analyse ${pending} email${pending === 1 ? "" : "s"} with AI`} />}
       </PageHeader>
 
-      <PasteBox creators={getCreators().map((c) => ({ id: c.id, name: c.name }))} live={hasApiKey()} sandbox={viewer.kind === "sandbox"} />
-      <OwnKeyField />
+      {isUser && isFreePlan() && !consented && <ConsentCard text={CONSENT_TEXT} />}
+      {isUser && mine.length === 0 && (
+        <div className="mb-6 rounded-2xl border border-line bg-gradient-to-br from-brand/10 via-transparent to-accent/10 p-6 text-center">
+          <div className="text-3xl" aria-hidden>📬</div>
+          <h2 className="mt-2 text-lg font-extrabold">Your inbox is empty</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Add an email below to see Hemi at work. The sample emails underneath are made up, so you can explore first.</p>
+        </div>
+      )}
+      {isUser && <PasteBox consented={consented} />}
+      {isUser && <OwnKeyField />}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Real deals" value={count("Real deal")} tone="good" hint="Ready to prioritise" />
+        <Stat label="Brand deals" value={count("Real deal")} tone="good" hint="Ready to prioritise" />
         <Stat label="Need a look" value={count("Unclear") + count("Needs checking")} tone="warn" hint={`${count("Needs checking")} to verify, ${count("Unclear")} unclear`} />
         <Stat label="Scams caught" value={count("Scam")} tone="bad" hint="No replies drafted" />
         <Stat label="Spam" value={count("Spam")} hint="Ignored" />
@@ -51,10 +66,15 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
       <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Filters">
         <Link href={href({ label: undefined })} className={chip(!label)}>All</Link>
-        {LABELS.map((l) => <Link key={l} href={href({ label: l })} className={chip(label === l)}>{l} <span className="opacity-70">{count(l)}</span></Link>)}
-        <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
-        <Link href={href({ creator: undefined })} className={chip(!creator)}>All creators</Link>
-        {getCreators().map((c) => <Link key={c.id} href={href({ creator: c.id })} className={chip(creator === c.id)}>{c.name.split(" ")[0]}</Link>)}
+        {LABELS.map((l) => <Link key={l} href={href({ label: l })} className={chip(label === l)}>{LABEL_DISPLAY[l]} <span className="opacity-70">{count(l)}</span></Link>)}
+        {isUser && (
+          <>
+            <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
+            <Link href={href({ src: undefined })} className={chip(!src)}>Everything</Link>
+            <Link href={href({ src: "mine" })} className={chip(src === "mine")}>My emails <span className="opacity-70">{mine.length}</span></Link>
+            <Link href={href({ src: "samples" })} className={chip(src === "samples")}>Samples</Link>
+          </>
+        )}
       </div>
 
       {rows.length === 0 ? (
@@ -70,8 +90,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                     <span className="truncate text-xs text-muted">{email.from.address}</span>
                   </div>
                   <div className="truncate text-[15px] font-semibold">{email.subject}</div>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted">{a ? a.reason : "Not analysed yet. Run Hemi to label this email."}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><CreatorChip creator={c} />{a && (a.injections?.length ?? 0) > 0 && <span className="text-xs font-semibold text-red-700 dark:text-red-300">hidden AI instructions</span>}{a && a.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted">{a ? a.reason : "Not analysed yet."}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{email.pasted ? <span className="text-xs font-semibold text-brand-dark dark:text-white">My email</span> : <CreatorChip creator={c} /> }{a && (a.injections?.length ?? 0) > 0 && <span className="text-xs font-semibold text-red-700 dark:text-red-300">hidden AI instructions</span>}{a && a.signs.some((s) => s.severity !== "low") && <span className="text-xs font-semibold text-red-700 dark:text-red-300">{a.signs.filter((s) => s.severity !== "low").length} warning sign{a.signs.filter((s) => s.severity !== "low").length === 1 ? "" : "s"}</span>}</div>
                 </div>
                 <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
                   <LabelBadge label={a?.label ?? null} />

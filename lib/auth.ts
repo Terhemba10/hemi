@@ -1,20 +1,19 @@
 /**
  * Small, dependency-free sign-in. Two ways in: Google, or an emailed one-time link.
  * Sessions are random ids; only their SHA-256 hash is stored, so a database leak cannot be replayed.
- * Anyone can also use the sandbox without signing in (anonymous visitor cookie, made-up data only).
+ * Anyone can also open the demo without signing in (a plain flag cookie; sample emails only, nothing stored).
  */
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
-import { sandboxViewer, userViewer, type Viewer } from "./viewer";
+import { demoViewer, userViewer, type UserViewer, type Viewer } from "./viewer";
 
 export const SESSION_COOKIE = "hemi_session";
-export const VISITOR_COOKIE = "hemi_visitor";
+export const DEMO_COOKIE = "hemi_demo";
 export const SESSION_DAYS = 30;
 const LINK_MINUTES = 15;
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
-export const newVisitorId = () => randomUUID().replace(/-/g, "");
 
 export function authConfig() {
   const e = (k: string) => (process.env[k] ?? "").trim();
@@ -31,7 +30,7 @@ export const signInAvailable = () => { const c = authConfig(); return c.google |
 
 export const cookieOpts = (maxAgeSec: number) => ({ httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge: maxAgeSec });
 
-export async function viewerFromCookies(sessionToken?: string, visitorId?: string): Promise<Viewer | null> {
+export async function viewerFromCookies(sessionToken?: string, demo?: string): Promise<Viewer | null> {
   if (sessionToken) {
     const rows = await (await db()).query<{ id: string; email: string }>(
       `SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = $1 AND s.expires_at > now()`,
@@ -39,7 +38,7 @@ export async function viewerFromCookies(sessionToken?: string, visitorId?: strin
     );
     if (rows[0]) return userViewer(rows[0].id, rows[0].email);
   }
-  if (visitorId && /^[a-f0-9]{32}$/.test(visitorId)) return sandboxViewer(visitorId);
+  if (demo === "1") return demoViewer();
   return null;
 }
 
@@ -47,14 +46,29 @@ export async function viewerFromCookies(sessionToken?: string, visitorId?: strin
 export async function getViewer(): Promise<Viewer | null> {
   const { cookies } = await import("next/headers");
   const jar = await cookies();
-  return viewerFromCookies(jar.get(SESSION_COOKIE)?.value, jar.get(VISITOR_COOKIE)?.value);
+  return viewerFromCookies(jar.get(SESSION_COOKIE)?.value, jar.get(DEMO_COOKIE)?.value);
 }
 
-/** Server pages: the current viewer, or send the visitor to the landing page. */
+/** Server pages: the current viewer (user or demo), or send the visitor to the landing page. */
 export async function requireViewer(): Promise<Viewer> {
   const v = await getViewer();
   if (!v) (await import("next/navigation")).redirect("/");
   return v!;
+}
+
+/** Pages that only make sense for a signed-in user. */
+export async function requireUser(): Promise<UserViewer> {
+  const v = await requireViewer();
+  if (v.kind !== "user") (await import("next/navigation")).redirect("/signin");
+  return v as UserViewer;
+}
+
+/** API routes: the signed-in user, or a ready JSON answer (401 signed out, 403 demo). */
+export async function apiUser(): Promise<UserViewer | Response> {
+  const v = await getViewer();
+  if (!v) return Response.json({ error: "Please sign in first." }, { status: 401 });
+  if (v.kind !== "user") return Response.json({ error: "The demo is read-only: nothing is stored. Sign in to use your own emails." }, { status: 403 });
+  return v;
 }
 
 export async function upsertUser(email: string, googleSub?: string): Promise<{ id: string; email: string }> {

@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { getAllEmails, getBrands, getCreator, getNow, getSavedDemoAnalyses } from "../lib/data";
+import { getEmails, getBrands, getCreator, getNow, getSavedDemoAnalyses } from "../lib/data";
 import { analyzeLive, analyzeOffline } from "../lib/pipeline";
 import { DEFAULT_SETTINGS } from "../lib/settings-default";
 import { DEAL_FIELDS, type Email } from "../lib/types";
@@ -20,7 +20,7 @@ try {
 }
 
 const file = process.argv[2];
-const emails: Email[] = file ? JSON.parse(fs.readFileSync(file, "utf8")) : getAllEmails().filter((e) => !e.id.startsWith("p-"));
+const emails: Email[] = file ? JSON.parse(fs.readFileSync(file, "utf8")) : getEmails();
 const t0 = Date.now();
 const live: Record<string, Awaited<ReturnType<typeof analyzeLive>>> = {};
 let n = 0;

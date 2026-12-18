@@ -26,6 +26,10 @@ export default function RunButton({ emailIds, label }: { emailIds: string[]; lab
       else if (res?.status === 429 && j.capped) {
         setMsg({ text: j.error, capped: true });
         break;
+      } else if (res?.status === 403 && j.consent) {
+        setMsg({ text: j.error, capped: true });
+        router.refresh();
+        break;
       } else {
         failed++;
         setMsg({ text: j.error ?? "Failed", capped: false });
@@ -47,7 +51,7 @@ export default function RunButton({ emailIds, label }: { emailIds: string[]; lab
       {prog && !busy && <span role="status" className="text-xs text-muted">Done: {prog.done} analysed{prog.failed ? `, ${prog.failed} failed` : ""}.</span>}
       {msg && (
         <span role="alert" className={`rounded-lg px-3 py-2 text-sm ${msg.capped ? "border border-accent/60 bg-accent/15 text-ink dark:text-amber-100" : "text-red-600 dark:text-red-300"}`}>
-          {msg.capped && <b>Daily limit reached. </b>}{msg.text}
+          {msg.text}
         </span>
       )}
     </span>

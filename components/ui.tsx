@@ -1,19 +1,21 @@
 import type { Creator, Label, Severity } from "@/lib/types";
 
 const LABEL_STYLE: Record<Label, string> = {
-  "Real deal": "bg-emerald-500/15 text-emerald-800 ring-emerald-600/30 dark:text-emerald-300",
-  "Needs checking": "bg-orange-500/15 text-orange-900 ring-orange-500/40 dark:text-orange-200",
-  Spam: "bg-slate-500/15 text-slate-700 ring-slate-500/30 dark:text-slate-300",
-  Scam: "bg-red-500/15 text-red-800 ring-red-600/30 dark:text-red-300",
-  Unclear: "bg-amber-400/20 text-amber-900 ring-amber-500/40 dark:text-amber-200",
+  "Real deal": "bg-gradient-to-r from-emerald-500/20 to-teal-400/10 text-emerald-900 ring-emerald-600/35 dark:text-emerald-200",
+  "Needs checking": "bg-gradient-to-r from-orange-500/20 to-amber-400/10 text-orange-950 ring-orange-500/45 dark:text-orange-200",
+  Spam: "bg-gradient-to-r from-slate-500/20 to-slate-400/10 text-slate-800 ring-slate-500/35 dark:text-slate-200",
+  Scam: "bg-gradient-to-r from-red-500/20 to-rose-400/10 text-red-900 ring-red-600/35 dark:text-red-200",
+  Unclear: "bg-gradient-to-r from-brand/20 to-indigo-300/10 text-brand-dark ring-brand/40 dark:text-indigo-100",
 };
+/** What the user reads. The stored label stays "Real deal". */
+export const LABEL_DISPLAY: Record<Label, string> = { "Real deal": "Brand deal", "Needs checking": "Needs checking", Spam: "Spam", Scam: "Scam", Unclear: "Unclear" };
 
 export function LabelBadge({ label, big }: { label: Label | null; big?: boolean }) {
   if (!label) return <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-bold text-muted ring-1 ring-line">Not analysed</span>;
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-bold ring-1 ring-inset ${big ? "px-3.5 py-1.5 text-sm" : "px-2.5 py-1 text-xs"} ${LABEL_STYLE[label]}`}>
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
-      {label}
+      {LABEL_DISPLAY[label]}
     </span>
   );
 }
@@ -67,7 +69,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl"><span className="bg-gradient-to-r from-ink to-brand-dark bg-clip-text text-transparent dark:from-white dark:to-indigo-200">{title}</span></h1>
         {subtitle && <p className="mt-1 max-w-2xl text-[15px] text-muted">{subtitle}</p>}
       </div>
       {children}
@@ -78,8 +80,9 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 export function Stat({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: "good" | "bad" | "warn" }) {
   const dot = tone === "good" ? "bg-emerald-500" : tone === "bad" ? "bg-red-500" : tone === "warn" ? "bg-accent" : "bg-brand";
   return (
-    <div className="card p-4">
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</div>
+    <div className="card relative overflow-hidden p-4">
+      <div aria-hidden className={`absolute inset-x-0 top-0 h-1 ${dot}`} />
+      <div className="flex items-center gap-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted"><span className={`h-2 w-2 rounded-full ${dot}`} />{label}</div>
       <div className="mt-1 text-2xl font-extrabold tabular-nums">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
     </div>
@@ -87,7 +90,12 @@ export function Stat({ label, value, hint, tone }: { label: string; value: strin
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="card p-10 text-center text-muted">{children}</div>;
+  return (
+    <div className="card bg-gradient-to-br from-brand/5 via-transparent to-accent/10 p-10 text-center text-muted">
+      <div className="mb-2 text-3xl" aria-hidden>🗂️</div>
+      {children}
+    </div>
+  );
 }
 
 const PROVIDER_NAMES: Record<string, string> = { gemini: "Gemini", groq: "Groq", claude: "Claude" };

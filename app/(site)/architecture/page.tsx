@@ -42,7 +42,7 @@ export default function Architecture() {
           ["Hidden instructions", "Text that tries to give orders to an AI is detected, shown to the user as a warning, and cut out before the drafting step. No value inside it is used."],
           ["Provider layer", "Gemini is the default; Groq and Claude are optional. A queue with retry, cooldown and fallback model handles free-tier limits. Results are cached in Postgres so a repeat view costs nothing."],
           ["Cost protection", "Atomic daily counters in Postgres: per visitor, per network (salted hash) and one global cap. When a cap is hit the app says so, keeps showing saved results, and offers “use my own key”."],
-          ["Accounts and sandbox", "Google sign-in (OpenID Connect with PKCE) or a one-time emailed link. Sessions are random ids stored only as hashes. The sandbox needs no account and never stores pasted emails."],
+          ["Accounts, privacy and the demo", "Google sign-in (OpenID Connect with PKCE) or a one-time emailed link. Sessions are random ids stored only as hashes. Every row belongs to a user_id and email text, results and drafts are encrypted at rest. The demo needs no account and stores nothing."],
           ["Owner mode", "Off by default. A read-only Gmail connection for one owner account, limited in code to a label named “Hemi test”. Only GET requests are made, nothing is stored or changed in Gmail."],
         ].map(([t, d]) => (
           <section key={t} className="card p-5"><h2 className="font-extrabold">{t}</h2><p className="mt-2 text-sm text-muted">{d}</p></section>

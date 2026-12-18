@@ -1,12 +1,14 @@
 import SettingsForm from "@/components/SettingsForm";
 import ThemeToggle from "@/components/ThemeToggle";
 import { PageHeader } from "@/components/ui";
-import { PROVIDER_LABEL, configuredProviders, modelsFor, type ProviderId } from "@/lib/providers";
-import { dataSourceLabel } from "@/lib/data";
+import { modelsFor } from "@/lib/providers";
 import { hasApiKey } from "@/lib/pipeline";
 import OwnKeyField from "@/components/OwnKeyField";
+import DangerZone from "@/components/DangerZone";
 import { requireViewer } from "@/lib/auth";
-import { getSettings } from "@/lib/store";
+import { geminiPlan } from "@/lib/plan";
+import { getProfile, getSettings } from "@/lib/store";
+import { isUser } from "@/lib/viewer";
 
 export const metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -14,29 +16,28 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const viewer = await requireViewer();
   const live = hasApiKey();
+  const user = isUser(viewer);
+  const profile = await getProfile(viewer);
+  const plan = geminiPlan();
   return (
     <>
       <PageHeader title="Settings" subtitle="Your details for reply drafts, plus how Hemi is running." />
-      <OwnKeyField />
+      {user && <OwnKeyField />}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card p-5 sm:p-6"><h2 className="mb-4 text-lg font-extrabold">Your details</h2><SettingsForm initial={await getSettings(viewer)} /></section>
+        {user ? <section className="card p-5 sm:p-6"><h2 className="mb-4 text-lg font-extrabold">Your details</h2><SettingsForm initial={await getSettings(viewer)} /></section> : <section className="card p-5 sm:p-6"><h2 className="mb-2 text-lg font-extrabold">Demo</h2><p className="text-sm text-muted">You are in the demo: nothing is stored and nothing can be changed. Sign in to set your details and use your own emails.</p></section>}
         <div className="flex flex-col gap-6">
           <section className="card p-5 sm:p-6">
-            <h2 className="mb-3 text-lg font-extrabold">AI providers</h2>
-            <p className="text-[15px]">{live ? <><b className="text-emerald-700 dark:text-emerald-300">Live.</b> Tried in this order; the next one is used only if the one before fails.</> : <><b>Demo mode.</b> No provider key is set, so saved sample results are shown.</>}</p>
-            <ul className="mt-3 divide-y divide-line rounded-xl border border-line text-sm">
-              {(["gemini", "groq", "claude"] as ProviderId[]).map((p) => {
-                const pos = configuredProviders().indexOf(p);
-                return <li key={p} className="flex flex-wrap items-center gap-2 px-3 py-2"><b className="w-16">{PROVIDER_LABEL[p]}</b><code className="font-mono text-xs">{modelsFor(p).join(" → ")}</code><span className={`ml-auto text-xs font-semibold ${pos >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-muted"}`}>{pos >= 0 ? `on · #${pos + 1}` : "no key set"}</span></li>;
-              })}
-            </ul>
-            <p className="mt-3 text-sm text-muted">Keys live in <code className="font-mono">.env.local</code> and are only read on the server. They are never shown or sent to the browser. Data source: {dataSourceLabel()}.</p>
+            <h2 className="mb-3 text-lg font-extrabold">How AI is used</h2>
+            <p className="text-[15px]">{live ? <><b className="text-emerald-700 dark:text-emerald-300">Live.</b> Gemini ({modelsFor("gemini").join(" then ")}) analyses emails you choose to analyse.</> : <><b>Offline.</b> No AI key is set, so only the offline safety checks run.</>}</p>
+            <p className="mt-2 text-sm text-muted">{plan === "free" ? "Hemi runs on the free Gemini plan: Google may use text sent to it to improve its products, so obvious personal details are removed before sending." : "Hemi runs on the paid Gemini API, which Google does not use to improve its products."}</p>
+            {profile && plan === "free" && <p className="mt-2 text-sm">{profile.consentAt ? <>You accepted the free-mode notice on {new Date(profile.consentAt).toUTCString().slice(0, 16)}.</> : <>You have not accepted the free-mode notice, so only offline checks run on your emails. You can accept it on the Inbox page.</>}</p>}
           </section>
           <section className="card p-5 sm:p-6">
             <h2 className="mb-3 text-lg font-extrabold">Appearance</h2>
             <p className="mb-3 text-sm text-muted">Light by default. Your choice is remembered on this device.</p>
             <ThemeToggle />
           </section>
+          {user && <section className="card p-5 sm:p-6"><h2 className="mb-3 text-lg font-extrabold">Your data</h2><DangerZone /></section>}
           <section className="card p-5 sm:p-6">
             <h2 className="mb-3 text-lg font-extrabold">Safety rules</h2>
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">

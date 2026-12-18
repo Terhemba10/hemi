@@ -22,11 +22,11 @@ function Brand() {
   );
 }
 
-function NavList({ counts, onNavigate }: { counts: Record<string, number>; onNavigate?: () => void }) {
+function NavList({ counts, onNavigate, demo }: { counts: Record<string, number>; onNavigate?: () => void; demo: boolean }) {
   const path = usePathname();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {NAV.map((n) => {
+      {NAV.filter((n) => demo || n.key !== "creators").map((n) => {
         const active = path === n.href || path.startsWith(n.href + "/");
         return (
           <Link
@@ -48,15 +48,15 @@ function NavList({ counts, onNavigate }: { counts: Record<string, number>; onNav
   );
 }
 
-export interface Account { kind: "user" | "sandbox"; email?: string; owner: boolean; canSignIn?: boolean }
+export interface Account { kind: "user" | "demo"; email?: string; owner: boolean; canSignIn?: boolean }
 
 function AccountBox({ account }: { account: Account }) {
   return (
     <div className="rounded-xl border border-line bg-sunken p-3 text-xs leading-relaxed text-muted">
-      {account.kind === "sandbox" ? (
+      {account.kind === "demo" ? (
         <>
-          <span className="font-semibold text-fg">Sandbox</span> · made-up data only. Nothing you paste is stored.
-          {account.canSignIn && <div className="mt-2"><Link href="/signin" className="font-semibold text-brand-dark underline dark:text-white">Sign in</Link> to keep drafts and pasted emails.</div>}
+          <span className="font-semibold text-fg">Demo</span> · sample emails only. Nothing is stored.
+          {account.canSignIn && <div className="mt-2"><Link href="/signin" className="font-semibold text-brand-dark underline dark:text-white">Sign in</Link> to use your own emails.</div>}
         </>
       ) : (
         <>
@@ -82,7 +82,7 @@ export default function AppShell({ children, counts, account }: { children: Reac
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="px-2 pt-1"><Brand /></div>
-      <NavList counts={counts} onNavigate={onNavigate} />
+      <NavList counts={counts} onNavigate={onNavigate} demo={account.kind === "demo"} />
       <div className="mt-auto flex flex-col gap-3">
         <AccountBox account={account} />
         <div className="rounded-xl border border-line bg-sunken p-3 text-xs leading-relaxed text-muted">

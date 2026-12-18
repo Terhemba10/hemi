@@ -15,10 +15,11 @@ export function SiteHeader() {
           <Link href="/architecture" className="hover:text-fg">Architecture</Link>
           <Link href="/results" className="hover:text-fg">Results</Link>
           <Link href="/privacy" className="hover:text-fg">Privacy</Link>
+          <Link href="/terms" className="hover:text-fg">Terms</Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
-          {signInAvailable() && <Link href="/signin" className="btn btn-ghost">Sign in</Link>}
+          {signInAvailable() && <Link href="/signin" className="btn btn-primary">Sign in</Link>}
         </div>
       </div>
     </header>
@@ -28,15 +29,17 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-line py-8 text-center text-sm text-muted">
-      Hemi is a portfolio project. All emails, creators and brands are made up. Hemi never sends email. <Link className="underline" href="/privacy">Privacy</Link>
+      <p>Hemi never sends email. You review every reply and send it yourself.</p>
+      <p className="mt-1"><Link className="underline" href="/privacy">Privacy</Link> · <Link className="underline" href="/terms">Terms</Link></p>
     </footer>
   );
 }
 
-export function SandboxButton({ big }: { big?: boolean }) {
+/** "Try the demo": sample emails only, nothing stored. */
+export function DemoButton({ big, ghost }: { big?: boolean; ghost?: boolean }) {
   return (
-    <form action="/api/sandbox/start" method="post">
-      <button type="submit" className={`btn btn-primary ${big ? "!px-6 !py-3 !text-base" : ""}`}>Try the sandbox</button>
+    <form action="/api/demo/start" method="post">
+      <button type="submit" className={`btn ${ghost ? "btn-ghost" : "btn-primary"} ${big ? "!px-6 !py-3 !text-base" : ""}`}>Try the demo</button>
     </form>
   );
 }

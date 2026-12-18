@@ -23,7 +23,7 @@ export default async function DealsPage() {
 
   return (
     <>
-      <PageHeader title="Deals" subtitle="Real deals only, sorted by urgency (deadline and how long they have waited) and value (US-dollar budget; other currencies are shown as written, never converted). Emails that need checking, scams, spam and unclear emails are never ranked.">
+      <PageHeader title="Deals" subtitle="Brand deals only, sorted by urgency (deadline and how long they have waited) and value (US-dollar budget; other currencies are shown as written, never converted). Emails that need checking, scams, spam and unclear emails are never ranked.">
         <div className="card px-4 py-2.5 text-sm"><span className="text-muted">Open fees stated (USD only): </span><span className="font-extrabold tabular-nums">{formatMoney(total)}</span></div>
       </PageHeader>
 

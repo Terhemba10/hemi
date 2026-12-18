@@ -1,0 +1,48 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+/** Export my data, and Delete my account with a confirmation step. */
+export default function DangerZone() {
+  const router = useRouter();
+  const [step, setStep] = useState<0 | 1>(0);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function del() {
+    setBusy(true);
+    setErr("");
+    const r = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: text }) }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) {
+      router.push("/");
+      router.refresh();
+    } else setErr("Could not delete the account. Type DELETE exactly, then try again.");
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h3 className="font-bold">Export my data</h3>
+        <p className="mt-1 text-sm text-muted">Download everything Hemi stores about you (account, settings, your emails, results and drafts) as a JSON file.</p>
+        <a className="btn btn-ghost mt-2" href="/api/account/export" download="hemi-export.json">Export my data</a>
+      </div>
+      <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">
+        <h3 className="font-bold text-red-800 dark:text-red-300">Delete my account</h3>
+        <p className="mt-1 text-sm text-muted">Permanently removes your account and all your emails, results and drafts. This cannot be undone.</p>
+        {step === 0 ? (
+          <button className="btn btn-ghost mt-2 !border-red-500/50 !text-red-800 dark:!text-red-300" onClick={() => setStep(1)}>Delete my account…</button>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2">
+            <label htmlFor="del-confirm" className="text-sm font-semibold">Type DELETE to confirm</label>
+            <input id="del-confirm" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} className="w-48 rounded-xl border border-line bg-sunken px-3 py-2 outline-none focus:border-red-500" />
+            <div className="flex flex-wrap gap-2">
+              <button className="btn !bg-red-700 !text-white disabled:opacity-50" disabled={text !== "DELETE" || busy} onClick={del}>{busy ? "Deleting…" : "Permanently delete everything"}</button>
+              <button className="btn btn-ghost" onClick={() => { setStep(0); setText(""); }}>Cancel</button>
+            </div>
+          </div>
+        )}
+        {err && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{err}</p>}
+      </div>
+    </div>
+  );
+}
