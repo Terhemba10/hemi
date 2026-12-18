@@ -1,6 +1,6 @@
 import { classifyOffline, extractBudgetStrict, extractDealOffline } from "./rules";
 import { buildDraft } from "./draft";
-import { ASK_BANK, ASK_CODES, ASK_TAX, detectSignals, redactSpans, spanForText, type SignalResult, type Span } from "./signals";
+import { ASK_BANK, ASK_CODES, ASK_TAX, detectSignals, redactSpans, spanForText, wordClip, type SignalResult, type Span } from "./signals";
 import { emptyDeal, groundDeal, searchableText, type ParsedClassification } from "./parse";
 import { parseAmount, formatMoney } from "./money";
 import { DEAL_LABELS, type Analysis, type AnalysisSource, type Brand, type Creator, type Deal, type Email, type ScamSign, type Settings } from "./types";
@@ -10,7 +10,7 @@ import { configuredProviders, redact } from "./providers";
 /** True when at least one AI provider key is set. Demo mode applies only when this is false. */
 export const hasApiKey = () => configuredProviders().length > 0;
 
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const clip = (s: string, n: number) => wordClip(s, n);
 
 /** Every block of the email that is aimed at an AI: Hemi's own finds plus the ones the AI reported (only if really in the email). */
 export function collectSpans(email: Email, sig: SignalResult, parsed: ParsedClassification): { spans: Span[]; injections: { text: string; by: "hemi" | "ai" }[] } {
@@ -151,7 +151,11 @@ export function analyzeOffline(email: Email, creator: Creator, brands: Brand[], 
   return a;
 }
 
-export const UNJUDGED_REASON = "Demo mode cannot judge new emails reliably. Add an AI key to get a real analysis. Only Hemi's automatic safety checks ran.";
+/** Shown to visitors when the server has an AI key but the AI did not run (busy, allowance used up, or no consent). */
+export const AI_UNAVAILABLE_TEXT = "Hemi's free AI is busy or used up today, so only the automatic safety checks ran. Full analysis works when the allowance resets.";
+/** Local demo-mode build only: there is no AI key at all. */
+export const DEMO_UNJUDGED_REASON = "Demo mode cannot judge new emails reliably. Add an AI key to get a real analysis. Only Hemi's automatic safety checks ran.";
+export const UNJUDGED_REASON = AI_UNAVAILABLE_TEXT;
 
 /**
  * A new (pasted) email with no working AI. Hemi's fixed safety checks still run and can still say Scam,
@@ -168,7 +172,7 @@ export function analyzeUnjudged(email: Email, creator: Creator, brands: Brand[],
     a.notes.unshift("Safety checks found clear scam signs. Beyond those checks, offline rules cannot judge new emails reliably.");
     return a;
   }
-  return { ...a, label: "Unclear", confidence: 0, reason: UNJUDGED_REASON, deal: emptyDeal() };
+  return { ...a, label: "Unclear", confidence: 0, reason: hasApiKey() ? AI_UNAVAILABLE_TEXT : DEMO_UNJUDGED_REASON, deal: emptyDeal() };
 }
 
 /** Live analysis with an AI provider. Falls back to the offline rules if every provider fails. */

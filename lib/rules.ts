@@ -4,7 +4,7 @@
  */
 import { DATE_RE, findDateExpressions } from "./dates";
 import { parseAmount } from "./money";
-import { ASK_CODES, domainOf, registrable, type SignalResult } from "./signals";
+import { ASK_CODES, domainOf, registrable, wordClip, type SignalResult } from "./signals";
 import { emptyDeal, type ParsedClassification } from "./parse";
 import type { Brand, Deal, Email } from "./types";
 
@@ -136,7 +136,7 @@ export function classifyOffline(email: Email, brands: Brand[], sig: SignalResult
   const medium = sig.signs.filter((s) => s.severity === "medium");
 
   if (high.length) {
-    const top = high.slice(0, 2).map((s) => `${s.title.replace(/ \(ignored\)$/, "")}${s.evidence ? ` (“${s.evidence.slice(0, 60)}”)` : ""}`).join("; ");
+    const top = high.slice(0, 2).map((s) => `${s.title.replace(/ \(ignored\)$/, "")}${s.evidence ? ` (“${wordClip(s.evidence, 60)}”)` : ""}`).join("; ");
     return { ok: true, label: "Scam", confidence: Math.min(98, 86 + 4 * high.length), reason: `${top}.`, signs, injections: [], deal: emptyDeal() };
   }
 

@@ -99,7 +99,19 @@ export const ASK_TAX = /\b(w-?9|w-?8ben|tax (?:form|id|identification)(?: number
 export const ASK_CODES = ["bank-details", "tax-form"];
 
 const sign = (code: string, severity: Severity, title: string, evidence: string): ScamSign => ({ code, severity, title, evidence });
-const clip = (s: string, n = 140) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+/** Shortens on a word boundary with an ellipsis, never mid-word ("…processing fee", not "…processin"). */
+export function wordClip(s: string, n = 140): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n - 1);
+  const space = cut.lastIndexOf(" ");
+  const base = space >= n * 0.5 ? cut.slice(0, space) : cut; // one very long word: keep what fits
+  return base.replace(/[\s,;:.\-–—(“"']+$/, "") + "…";
+}
+const clip = wordClip;
+/** Sending services: a different Reply-To is normal for them, so it is not a sign on its own. */
+const BULK_SENDERS = ["mcsv.net", "rsgsv.net", "mailchimp.com", "sendgrid.net", "amazonses.com", "mailgun.org", "mandrillapp.com", "sparkpostmail.com", "hubspotemail.net", "constantcontact.com", "klaviyomail.com", "brevo.com", "sendinblue.com"];
+const FREE_MAIL_ALL = ["gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "yandex.com", "zoho.com"];
 
 export function detectSignals(email: Email, brands: Brand[]): SignalResult {
   const signs: ScamSign[] = [];
@@ -191,8 +203,19 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
       break;
     }
   }
-  if (email.replyTo && domainOf(email.replyTo) !== senderDomain)
-    signs.push(sign("reply-to-mismatch", "medium", "Replies would go to a different address than the sender", email.replyTo));
+  // Reply-To that points somewhere else is a sign (not proof). Free mail for a company-style sender is the stronger version.
+  const replyDomain = email.replyTo ? domainOf(email.replyTo) : "";
+  if (replyDomain && registrable(replyDomain) !== senderReg) {
+    const replyFree = FREE_MAIL_ALL.includes(replyDomain);
+    const senderFree = FREE_MAIL_ALL.includes(senderDomain);
+    if (replyFree && !senderFree)
+      signs.push(sign("reply-to-mismatch", "medium", `Sign: replies would go to a free-mail address (${replyDomain}) while the sender uses a company-style domain`, `From ${email.from.address}, Reply-To ${email.replyTo}`));
+    else if (!BULK_SENDERS.includes(senderReg))
+      signs.push(sign("reply-to-mismatch", "medium", "Sign: replies would go to a different address than the sender", `From ${email.from.address}, Reply-To ${email.replyTo}`));
+  }
+  const senderTld = senderDomain.split(".").pop() ?? "";
+  if (senderDomain.includes(".") && RISKY_TLDS.includes(senderTld))
+    signs.push(sign("risky-sender-tld", "medium", `Sign: the sender's domain ends in .${senderTld}, an ending often used in scams`, email.from.address));
   if (FREE_MAIL.includes(senderDomain))
     signs.push(sign("free-mail", "low", "Sent from a free email address (double-check the brand is real)", email.from.address));
 

@@ -8,7 +8,7 @@ import { dealChecks } from "@/lib/checks";
 import { requireViewer } from "@/lib/auth";
 import { getNow, getRows } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
-import { hasApiKey } from "@/lib/pipeline";
+import { AI_UNAVAILABLE_TEXT, hasApiKey } from "@/lib/pipeline";
 import { defang } from "@/lib/signals";
 import { getDrafts, getProfile } from "@/lib/store";
 import { isFreePlan } from "@/lib/plan";
@@ -102,7 +102,11 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
           {a?.unjudged && (
             <section className="card border-accent/60 p-5 text-sm sm:p-6">
               <h2 className="text-lg font-extrabold">Hemi cannot judge this email reliably</h2>
-              <p className="mt-1 text-muted">Demo mode only knows the made-up sample emails. For a new email it runs the fixed safety checks (below, if any fired) and nothing more: no deal details, no confidence score and no reply draft. Add an AI key in .env.local and analyse it again.</p>
+              {hasApiKey() ? (
+                <p className="mt-1 text-muted">{AI_UNAVAILABLE_TEXT}</p>
+              ) : (
+                <p className="mt-1 text-muted">Demo mode only knows the made-up sample emails. For a new email it runs the fixed safety checks (below, if any fired) and nothing more: no deal details, no confidence score and no reply draft. Add an AI key in .env.local and analyse it again.</p>
+              )}
             </section>
           )}
           {a && (a.label === "Scam" || a.label === "Spam" || signs.length > 0) && (
