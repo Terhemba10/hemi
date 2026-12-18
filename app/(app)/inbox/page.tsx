@@ -9,7 +9,7 @@ import GmailSync from "@/components/GmailSync";
 import ConsentCard from "@/components/ConsentCard";
 import { CONSENT_TEXT } from "@/lib/analysis-service";
 import { requireViewer } from "@/lib/auth";
-import { getNow, getRows } from "@/lib/data";
+import { getRows, nowFor } from "@/lib/data";
 import { isFreePlan } from "@/lib/plan";
 import { getGmailStatus } from "@/lib/gmail-connect";
 import { getProfile } from "@/lib/store";
@@ -21,7 +21,6 @@ export const dynamic = "force-dynamic";
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ label?: string; src?: string; g?: string }> }) {
   const { label, src, g } = await searchParams;
-  const now = getNow();
   const viewer = await requireViewer();
   const all = await getRows(viewer);
   const rows = all
@@ -116,7 +115,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate font-bold">{email.from.name}</span>
-                    <span className="truncate text-xs text-muted">{email.from.address}</span>
+                    {!email.from.address.endsWith(".invalid") && <span className="truncate text-xs text-muted">{email.from.address}</span>}
                   </div>
                   <div className="truncate text-[15px] font-semibold">{email.subject}</div>
                   <p className="mt-1 line-clamp-2 text-sm text-muted">{a ? a.reason : "Not analysed yet."}</p>
@@ -126,7 +125,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                   <LabelBadge label={a?.unjudged && email.source === "gmail" && a.label === "Unclear" ? null : (a?.label ?? null)} />
                   {a && !a.unjudged && <Confidence value={a.confidence} />}
                   {a && <SourceTag a={a} />}
-                  <span className="text-xs text-muted sm:order-last">waiting {formatWaited(email.receivedAt, now)}</span>
+                  <span className="text-xs text-muted sm:order-last">waiting {formatWaited(email.receivedAt, nowFor(email))}</span>
                 </div>
               </Link>
             </li>

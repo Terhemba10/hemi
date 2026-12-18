@@ -45,7 +45,9 @@ export async function guard(req: Request, opts: { maxBytes?: number; rpm?: numbe
   const ip = clientIp(h);
   const key = hashIp(ip);
   const minute = Math.floor(Date.now() / 60_000);
-  if (!(await bump("rpm", `${key}:${minute}`, rpm))) return fail("Too many requests. Please wait a minute and try again.", 429);
+  // Counted per route, so ordinary browsing cannot use up the small limits on delete and export. A wider cap covers all routes together.
+  const route = new URL(req.url).pathname.replace(/^(\/api\/emails)\/.+/, "$1/:id");
+  if (!(await bump("rpm", `${key}:${minute}`, 240)) || !(await bump("rpm", `${key}:${req.method}${route}:${minute}`, rpm))) return fail("Too many requests. Please wait a minute and try again.", 429);
 
   // 3. Size limit and JSON.
   let body: any = {};

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { api, jsonBody } from "@/lib/client-fetch";
 import type { Settings } from "@/lib/types";
 
 export default function SettingsForm({ initial }: { initial: Settings }) {
@@ -7,9 +8,9 @@ export default function SettingsForm({ initial }: { initial: Settings }) {
   const [msg, setMsg] = useState("");
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) });
-    const j = await res.json();
-    setMsg(res.ok ? "Saved. New drafts will use these details." : j.error);
+    setMsg("Saving…");
+    const r = await api("/api/settings", jsonBody(s));
+    setMsg(r.ok ? "Saved. New drafts will use these details." : r.error);
   }
   const field = (k: keyof Settings, label: string) => (
     <div>

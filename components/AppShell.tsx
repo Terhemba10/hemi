@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 
 const NAV = [
@@ -103,6 +103,16 @@ export default function AppShell({ children, counts, account, gmail }: { childre
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Keyboard users go into the menu when it opens and back to the menu button when it closes.
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+    else if (wasOpen.current) openerRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="nav-logo px-3 py-2.5"><Brand /></div>
@@ -125,14 +135,14 @@ export default function AppShell({ children, counts, account, gmail }: { childre
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
-        <button type="button" className="btn btn-ghost !px-2.5" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-menu">
+        <button ref={openerRef} type="button" className="btn btn-ghost !px-2.5" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} aria-controls="mobile-menu">
           <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
         <Brand />
       </header>
 
       {/* Mobile slide-out menu (from the left) */}
-      <div className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
+      <div className={`fixed inset-0 z-40 lg:hidden ${open ? "" : "pointer-events-none"}`} inert={!open}>
         <button type="button" tabIndex={-1} aria-label="Close menu" className={`absolute inset-0 bg-black/50 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`} onClick={() => setOpen(false)} />
         <div
           id="mobile-menu"
@@ -140,7 +150,7 @@ export default function AppShell({ children, counts, account, gmail }: { childre
           aria-label="Menu"
           className={`absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface shadow-xl transition-transform duration-200 ${open ? "translate-x-0" : "-translate-x-full"}`}
         >
-          <button type="button" className="btn btn-ghost absolute right-3 top-3 !px-2" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>
+          <button ref={closeRef} type="button" className="btn btn-ghost absolute right-3 top-3 !px-2" onClick={() => setOpen(false)} aria-label="Close menu">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
           {sidebar(() => setOpen(false))}

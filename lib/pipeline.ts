@@ -156,6 +156,8 @@ export const AI_UNAVAILABLE_TEXT = "Hemi's free AI is busy or used up today, so 
 /** Local demo-mode build only: there is no AI key at all. */
 export const DEMO_UNJUDGED_REASON = "Demo mode cannot judge new emails reliably. Add an AI key to get a real analysis. Only Hemi's automatic safety checks ran.";
 export const UNJUDGED_REASON = AI_UNAVAILABLE_TEXT;
+/** A saved email that no AI has read: the reason may be consent, a limit or a busy AI, so it claims none of them. */
+export const NOT_ANALYSED = "Not analysed with AI yet. Only Hemi's automatic safety checks ran.";
 /** Synced Gmail mail: the AI has simply not been asked yet (it only runs when the user clicks Analyse with AI). */
 export const GMAIL_NOT_ANALYSED = "Not analysed with AI yet. Only Hemi's automatic safety checks ran. Click “Analyse with AI” to have it read in full.";
 

@@ -37,7 +37,7 @@ function extractDeliverables(body: string): string | null {
 export function extractBudgetStrict(body: string): { value: string; quote: string } | null {
   const line = labeled(body, ["budget", "fee", "offer", "compensation", "rate"]);
   if (line && /\$\s?\d/.test(line)) {
-    const money = line.match(/\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?(?:\s+flat fee)?/);
+    const money = line.match(/(?:\b(?:CA|AU|NZ|HK|SG|US|C|A|S)(?=\$))?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?(?:\s+flat fee)?/);
     if (money) return { value: money[0].trim(), quote: money[0].trim() };
   }
   const c = body.match(/\d+%\s+(?:affiliate\s+)?commission/i);
@@ -48,7 +48,7 @@ export function extractBudgetStrict(body: string): { value: string; quote: strin
 function extractBudget(body: string): { value: string; quote: string } | null {
   const strict = extractBudgetStrict(body);
   if (strict && !/^No flat fee/.test(strict.value)) return strict;
-  const m = body.match(/\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?/);
+  const m = body.match(/(?:\b(?:CA|AU|NZ|HK|SG|US|C|A|S)(?=\$))?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s?[kK]\b)?/);
   if (m) return { value: m[0].trim(), quote: m[0].trim() };
   const other = parseAmount(body); // euro, pounds, "400 dollars"... read as written, never converted
   if (other) return { value: other.raw, quote: other.raw };

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { api, jsonBody } from "@/lib/client-fetch";
 
 export default function DraftEditor({ emailId, initialText, initialStatus }: { emailId: string; initialText: string; initialStatus: "draft" | "approved" }) {
   const [text, setText] = useState(initialText);
@@ -10,17 +11,11 @@ export default function DraftEditor({ emailId, initialText, initialStatus }: { e
   async function save(next: "draft" | "approved") {
     setBusy(true);
     setMsg("");
-    try {
-      const res = await fetch("/api/drafts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ emailId, text, status: next }) });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error ?? "Could not save");
-      setStatus(next);
-      setMsg(next === "approved" ? "Approved. Copy it into your email app to send." : "Saved.");
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Could not save");
-    } finally {
-      setBusy(false);
-    }
+    const r = await api("/api/drafts", jsonBody({ emailId, text, status: next }));
+    setBusy(false);
+    if (!r.ok) return setMsg(r.error);
+    setStatus(next);
+    setMsg(next === "approved" ? "Approved. Copy it into your email app to send." : "Saved.");
   }
   async function copy() {
     try {

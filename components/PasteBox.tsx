@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { aiHeaders, getOwnKey } from "@/lib/client-key";
+import { api } from "@/lib/client-fetch";
 
 export default function PasteBox({ consented, prominent }: { consented: boolean; prominent?: boolean }) {
   const router = useRouter();
@@ -61,17 +62,11 @@ export default function PasteBox({ consented, prominent }: { consented: boolean;
     setBusy(true);
     setErr("");
     setNotice(null);
-    try {
-      const res = await fetch("/api/paste", { method: "POST", headers: aiHeaders(), body: JSON.stringify(f) });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error ?? "Something went wrong.");
-      if (j.aiUsed === false && j.notice) return setNotice({ id: j.id, text: j.notice });
-      router.push(`/inbox/${j.id}`);
-    } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Something went wrong.");
-    } finally {
-      setBusy(false);
-    }
+    const r = await api("/api/paste", { method: "POST", headers: aiHeaders(), body: JSON.stringify(f) });
+    setBusy(false);
+    if (!r.ok) return setErr(r.error);
+    if (r.data.aiUsed === false && r.data.notice) return setNotice({ id: r.data.id, text: r.data.notice });
+    router.push(`/inbox/${r.data.id}`);
   }
 
   const input = "w-full rounded-xl border border-line bg-sunken px-3 py-2 text-sm outline-none focus:border-brand";
@@ -109,7 +104,7 @@ export default function PasteBox({ consented, prominent }: { consented: boolean;
           <div><label className={label} htmlFor="pb-addr">Sender email address *</label><input id="pb-addr" className={input} value={f.fromAddress} onChange={set("fromAddress")} placeholder="name@brand.com" required /></div>
           <div><label className={label} htmlFor="pb-reply">Reply-To (optional)</label><input id="pb-reply" className={input} value={f.replyTo} onChange={set("replyTo")} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="pb-att">Attachment file names (optional, comma separated)</label><input id="pb-att" className={input} value={f.attachments} onChange={set("attachments")} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="pb-body">Email text *</label><textarea id="pb-body" rows={8} className={input} value={f.body} onChange={set("body")} required /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="pb-body">Email text *</label><textarea id="pb-body" rows={8} className={input} value={f.body} onChange={set("body")} required />{f.body.length > 8000 && <p className="mt-1 text-xs text-muted" role="status">Long email: only the first 8,000 characters are used.</p>}</div>
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Analysing…" : "Analyse email"}</button>
             <span className="text-xs text-muted">Links and attachments are never opened. Nothing is ever sent.</span>

@@ -42,7 +42,7 @@
     "minRate": 1800,
     "email": "sofia@sofiasalta.example",
     "bio": "Street food, home recipes and budget travel across Latin America.",
-    "color": "#E8590C"
+    "color": "#C2410C"
   },
   {
     "id": "jordan",
@@ -58,7 +58,7 @@
     "minRate": 1200,
     "email": "jordan@jordanruns.example",
     "bio": "Marathon training plans, shoe reviews and trail running vlogs.",
-    "color": "#0CA678"
+    "color": "#087F5B"
   },
   {
     "id": "amara",
@@ -73,6 +73,6 @@
     "minRate": 900,
     "email": "amara@amaranests.example",
     "bio": "Small-space home ideas, parenting and pets.",
-    "color": "#D6336C"
+    "color": "#C2255C"
   }
 ]

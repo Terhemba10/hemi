@@ -28,7 +28,7 @@ export default async function DraftsPage() {
                 <CreatorChip creator={creator} />
                 {saved[email.id]?.status === "approved" && <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">Approved</span>}
               </div>
-              <p className="mb-3 text-sm text-muted">To {email.from.name} &lt;{email.from.address}&gt;</p>
+              <p className="mb-3 text-sm text-muted">To {email.from.name}{!email.from.address.endsWith(".invalid") && <> &lt;{email.from.address}&gt;</>}</p>
               <DraftEditor emailId={email.id} initialText={saved[email.id]?.text ?? a!.draft!} initialStatus={saved[email.id]?.status ?? "draft"} />
             </section>
           ))}

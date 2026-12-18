@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { api, jsonBody } from "@/lib/client-fetch";
 
 /** Export my data, and Delete my account with a confirmation step. */
 export default function DangerZone() {
@@ -10,21 +11,24 @@ export default function DangerZone() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [wipe, setWipe] = useState<"idle" | "ask" | "busy" | "done">("idle");
+  const [wipeErr, setWipeErr] = useState("");
   async function wipeAll() {
     setWipe("busy");
-    const r = await fetch("/api/emails", { method: "DELETE" }).catch(() => null);
-    setWipe(r?.ok ? "done" : "idle");
-    if (r?.ok) router.refresh();
+    setWipeErr("");
+    const r = await api("/api/emails", { method: "DELETE" });
+    setWipe(r.ok ? "done" : "idle");
+    if (r.ok) router.refresh();
+    else setWipeErr(r.error);
   }
   async function del() {
     setBusy(true);
     setErr("");
-    const r = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: text }) }).catch(() => null);
+    const r = await api("/api/account/delete", jsonBody({ confirm: text }));
     setBusy(false);
-    if (r?.ok) {
+    if (r.ok) {
       router.push("/");
       router.refresh();
-    } else setErr("Could not delete the account. Type DELETE exactly, then try again.");
+    } else setErr(r.error);
   }
   return (
     <div className="flex flex-col gap-4">
@@ -45,6 +49,7 @@ export default function DangerZone() {
         ) : (
           <button type="button" className="btn btn-ghost mt-2 !border-red-500/50 !text-red-800 dark:!text-red-300" onClick={() => setWipe("ask")}>Delete all my emails</button>
         )}
+        {wipeErr && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{wipeErr}</p>}
         {wipe === "done" && <p role="status" className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">All your emails were deleted.</p>}
       </div>
       <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-4">

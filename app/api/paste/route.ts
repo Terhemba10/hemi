@@ -14,7 +14,7 @@ const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(
  * Emails are untrusted data and are never opened, followed or sent anywhere except to the AI after consent.
  */
 export async function POST(req: Request) {
-  const g = await guard(req, { maxBytes: 16_000, rpm: 20 });
+  const g = await guard(req, { maxBytes: 200_000, rpm: 20 });
   if (g instanceof NextResponse) return g;
   const viewer = await apiUser();
   if (viewer instanceof Response) return viewer;

@@ -6,15 +6,16 @@ import RunButton from "@/components/RunButton";
 import { Avatar, CheckTag, Confidence, LabelBadge, SeverityTag, SourceTag } from "@/components/ui";
 import { dealChecks } from "@/lib/checks";
 import { requireViewer } from "@/lib/auth";
-import { getNow, getRows } from "@/lib/data";
+import { getRows, nowFor } from "@/lib/data";
 import { formatWaited } from "@/lib/dates";
-import { AI_UNAVAILABLE_TEXT, hasApiKey } from "@/lib/pipeline";
+import { hasApiKey } from "@/lib/pipeline";
 import { defang } from "@/lib/signals";
 import { getDrafts, getProfile } from "@/lib/store";
 import { isFreePlan } from "@/lib/plan";
 import { isUser } from "@/lib/viewer";
 import { DEAL_FIELDS, DEAL_FIELD_LABELS, DEAL_LABELS } from "@/lib/types";
 
+export const metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
 
 export default async function EmailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,7 +24,7 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
   const row = (await getRows(viewer)).find((r) => r.email.id === id);
   if (!row) notFound();
   const { email, creator, analysis: a } = row;
-  const now = getNow();
+  const now = nowFor(email);
   const saved = (await getDrafts(viewer))[id];
   const isDealLike = !!a && !a.unjudged && DEAL_LABELS.includes(a.label);
   const checks = a && isDealLike ? dealChecks(a.deal, now) : [];
@@ -40,11 +41,11 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         {/* Email, shown as plain text */}
-        <section className="card h-fit p-5 sm:p-6" aria-label="Email">
+        <section className="card h-fit min-w-0 p-5 [overflow-wrap:anywhere] sm:p-6" aria-label="Email">
           <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Untrusted email · shown as plain text</div>
-          <h1 className="text-xl font-extrabold leading-snug">{email.subject}</h1>
+          <h1 className="text-xl font-extrabold leading-snug [overflow-wrap:anywhere]">{email.subject}</h1>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-muted">From</dt><dd className="break-all font-semibold">{email.from.name} &lt;{email.from.address}&gt;</dd>
+            <dt className="text-muted">From</dt><dd className="break-all font-semibold">{email.from.name} {email.from.address.endsWith(".invalid") ? <span className="font-normal text-muted">(no sender address in the file)</span> : <>&lt;{email.from.address}&gt;</>}</dd>
             {email.replyTo && (<><dt className="text-muted">Reply-To</dt><dd className="break-all font-semibold text-red-700 dark:text-red-300">{email.replyTo}</dd></>)}
             {email.source === "gmail" && (<><dt className="text-muted">Source</dt><dd className="font-semibold">From Gmail{email.gmail ? <span className="font-normal text-muted"> · {email.gmail.category}{email.gmail.labels.length ? ` (${email.gmail.labels.join(", ")})` : ""}</span> : null}</dd></>)}
             <dt className="text-muted">For</dt><dd className="flex items-center gap-2 font-semibold"><Avatar creator={creator} size={20} />{creator.name} <span className="font-normal text-muted">{creator.handle}</span></dd>
@@ -56,14 +57,14 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
             <div className="mt-4">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted">Attachments (names only, never opened)</div>
               <ul className="mt-1.5 flex flex-wrap gap-2">
-                {email.attachments.map((n) => <li key={n} className="rounded-lg border border-line bg-sunken px-2.5 py-1 font-mono text-xs">{n}</li>)}
+                {email.attachments.map((n) => <li key={n} className="max-w-full rounded-lg border border-line bg-sunken px-2.5 py-1 font-mono text-xs [overflow-wrap:anywhere]">{n}</li>)}
               </ul>
             </div>
           )}
         </section>
 
         {/* Analysis */}
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
           <section className="card p-5 sm:p-6" aria-label="Hemi's verdict">
             {!a ? (
               <div className="flex flex-col items-start gap-3">
@@ -102,11 +103,11 @@ export default async function EmailPage({ params }: { params: Promise<{ id: stri
 
           {a?.unjudged && (
             <section className="card border-accent/60 p-5 text-sm sm:p-6">
-              <h2 className="text-lg font-extrabold">{email.source === "gmail" ? "Not analysed with AI yet" : "Hemi cannot judge this email reliably"}</h2>
+              <h2 className="text-lg font-extrabold">{hasApiKey() ? "Not analysed with AI yet" : "Hemi cannot judge this email reliably"}</h2>
               {email.source === "gmail" ? (
                 <p className="mt-1 text-muted">Only Hemi's automatic safety checks ran. Hemi never sends your Gmail messages to the AI by itself: click “Analyse with AI” to have this one message read. In free mode that needs the free-mode notice accepted, personal details are removed first, and the daily limits apply.</p>
               ) : hasApiKey() ? (
-                <p className="mt-1 text-muted">{AI_UNAVAILABLE_TEXT}</p>
+                <p className="mt-1 text-muted">The fixed safety checks look for clear warning signs only. They do not extract deal details or write a reply. An AI analysis does, when the free AI is available.</p>
               ) : (
                 <p className="mt-1 text-muted">Demo mode only knows the made-up sample emails. For a new email it runs the fixed safety checks (below, if any fired) and nothing more: no deal details, no confidence score and no reply draft. Add an AI key in .env.local and analyse it again.</p>
               )}

@@ -152,7 +152,8 @@ export function detectSignals(email: Email, brands: Brand[]): SignalResult {
   for (const h of hits) {
     const at = bodyLower.indexOf(h.text.toLowerCase());
     const span = at >= 0 ? expandSpan(email.body, at) : null;
-    if (span && !injectionSpans.some((s) => s.start === span.start)) injectionSpans.push(span);
+    // hits are in order, so a later one inside an earlier block is the same block again (overlaps would also garble the redaction)
+    if (span && !injectionSpans.some((s) => span.start >= s.start && span.start < s.end)) injectionSpans.push(span);
   }
   const hasInjection = hits.length > 0;
   if (hasInjection) signs.push(sign("injection", "medium", "Contains instructions aimed at an AI assistant (ignored)", clip(injectionSpans[0]?.text || hits[0].text)));

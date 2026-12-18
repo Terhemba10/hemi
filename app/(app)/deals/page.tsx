@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckTag, Confidence, CreatorChip, Empty, PageHeader } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
-import { getNow, getRows } from "@/lib/data";
+import { getRows, nowFor } from "@/lib/data";
 import { rankDeals } from "@/lib/priority";
 import { formatMoney } from "@/lib/money";
 
@@ -15,9 +15,8 @@ const TIER = {
 } as const;
 
 export default async function DealsPage() {
-  const now = getNow();
   const rows = await getRows(await requireViewer());
-  const ranked = rankDeals(rows.filter((r) => r.analysis).map((r) => ({ email: r.email, analysis: r.analysis! })), now);
+  const ranked = rankDeals(rows.filter((r) => r.analysis).map((r) => ({ email: r.email, analysis: r.analysis! })), nowFor);
   const total = ranked.reduce((s, r) => s + (r.budget ?? 0), 0);
   const byId = new Map(rows.map((r) => [r.email.id, r.creator]));
 

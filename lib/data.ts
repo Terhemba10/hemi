@@ -65,7 +65,7 @@ export function dataSourceLabel(): string {
   }
 }
 
-import { GMAIL_NOT_ANALYSED, analyzeOffline, analyzeUnjudged } from "./pipeline";
+import { GMAIL_NOT_ANALYSED, NOT_ANALYSED, analyzeOffline, analyzeUnjudged, hasApiKey } from "./pipeline";
 import { getAnalyses, getPasted, getProfile, getSettings, selfCreator } from "./store";
 import { DEFAULT_SETTINGS } from "./settings-default";
 import { isUser, type Viewer } from "./viewer";
@@ -99,7 +99,7 @@ export async function getRows(v: Viewer): Promise<Row[]> {
   const me = profile ? selfCreator(profile) : null;
   return own.map((email) => {
     const creator = (email.sample ? getCreator(email.creatorId) : null) ?? me!;
-    const analysis = analyses[email.id] ?? (email.sample ? analyzeOffline(email, creator, brands, settings, getNow()) : analyzeUnjudged(email, creator, brands, nowFor(email), undefined, email.source === "gmail" ? GMAIL_NOT_ANALYSED : undefined));
+    const analysis = analyses[email.id] ?? (email.sample ? analyzeOffline(email, creator, brands, settings, getNow()) : analyzeUnjudged(email, creator, brands, nowFor(email), undefined, email.source === "gmail" ? GMAIL_NOT_ANALYSED : hasApiKey() ? NOT_ANALYSED : undefined));
     return { email, creator, analysis };
   });
 }
