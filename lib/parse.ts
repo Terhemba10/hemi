@@ -117,6 +117,22 @@ export function searchableText(email: Email): string {
  *  - its quote appears in the email (or, with no quote, the value itself does), and
  *  - every number in the value also appears in the email.
  */
+const TRAILING = new Set(["we", "our", "ours", "us", "i", "my", "is", "are", "was", "were", "has", "have", "had", "would", "will", "the", "a", "an", "and", "or", "but", "from", "at", "to", "for", "in", "of", "with", "by", "on", "this", "that", "your", "you", "it", "its", "here", "there", "hi", "hello"]);
+
+/**
+ * A brand name that is safe to store, show and put in a sentence: cut at the first sentence end or line break
+ * ("Glow Skincare. We love your content" -> "Glow Skincare"), links removed, dangling words dropped
+ * ("Glow Skincare We" -> "Glow Skincare"), and at most 40 characters. Null when nothing sensible is left.
+ */
+export function cleanBrand(v: string | null | undefined): string | null {
+  if (!v) return null;
+  let b = v.split(/[.!?;:]\s|[.!?;:]$|\r?\n/)[0].replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  const words = b.split(" ");
+  while (words.length > 1 && TRAILING.has(words[words.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) words.pop();
+  b = words.join(" ").replace(/[.,;:!?\s]+$/, "").trim();
+  return b.length >= 2 && b.length <= 40 && !TRAILING.has(b.toLowerCase()) ? b : null;
+}
+
 export function groundDeal(deal: Deal, email: Email): Deal {
   const hay = norm(searchableText(email));
   const hayNoCommas = hay.replace(/(\d),(\d)/g, "$1$2");
@@ -128,6 +144,11 @@ export function groundDeal(deal: Deal, email: Email): Deal {
     if (!probe || !hay.includes(probe)) continue;
     const nums = f.value.replace(/(\d),(\d)/g, "$1$2").match(/\d+(?:\.\d+)?/g) ?? [];
     if (!nums.every((n) => hayNoCommas.includes(n))) continue;
+    if (k === "brand") {
+      const b = cleanBrand(f.value);
+      if (b) out[k] = { value: b, quote: f.quote };
+      continue;
+    }
     out[k] = { value: f.value, quote: f.quote };
   }
   return out;

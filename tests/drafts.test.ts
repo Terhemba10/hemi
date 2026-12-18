@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getBrands, getCreator, getEmails, getNow } from "@/lib/data";
 import { buildDraft, cleanBrand, requestedDetails, signOff } from "@/lib/draft";
-import { analyzeOffline } from "@/lib/pipeline";
+import { emptyDeal } from "@/lib/parse";
+import { analyzeOffline, finalizeAnalysis } from "@/lib/pipeline";
+import { detectSignals } from "@/lib/signals";
 import type { Creator, Email, Settings } from "@/lib/types";
 
 // A signed-up user: onboarding saves the name as BOTH the manager name and the signature line (this used to print the name twice).
@@ -146,5 +148,26 @@ describe("signature", () => {
   });
   it("scams and spam never get a draft", () => {
     for (const label of ["Scam", "Spam"] as const) expect(buildDraft({ email: GLOW, creator: ME, deal: draftFor(GLOW).a.deal, label, settings: USER })).toBeNull();
+  });
+});
+
+describe("brand name is cleaned at the source", () => {
+  it("cleanBrand cuts at sentence punctuation and drops dangling words", () => {
+    expect(cleanBrand("Glow Skincare. We")).toBe("Glow Skincare");
+    expect(cleanBrand("Glow Skincare We")).toBe("Glow Skincare");
+    expect(cleanBrand("Glow Skincare. We love your content")).toBe("Glow Skincare");
+    expect(cleanBrand("Kite Mobile is")).toBe("Kite Mobile");
+    expect(cleanBrand("Aero Lite, our")).toBe("Aero Lite");
+    expect(cleanBrand("Glow Skincare\nPartnerships")).toBe("Glow Skincare");
+    expect(cleanBrand("Dewy Drops")).toBe("Dewy Drops");
+    expect(cleanBrand("We")).toBeNull();
+  });
+  it("the analysis stores and shows the clean brand even when the AI answers with a sloppy one", () => {
+    const sloppy = { brand: { value: "Glow Skincare. We", quote: "Glow Skincare. We" } };
+    const parsed = { ok: true, signs: [], injections: [], label: "Real deal" as const, confidence: 90, reason: "x", deal: { ...emptyDeal(), ...sloppy } };
+    const sig = detectSignals(GLOW, getBrands());
+    const a = finalizeAnalysis({ email: GLOW, creator: ME, parsed, sig, source: "live", now: new Date(), brands: getBrands() });
+    expect(a.deal.brand.value).toBe("Glow Skincare");
+    expect(buildDraft({ email: GLOW, creator: ME, deal: a.deal, label: a.label, settings: USER })).toContain("working with Glow Skincare.");
   });
 });

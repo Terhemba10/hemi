@@ -1,3 +1,4 @@
+import { cleanBrand } from "./parse";
 import type { Creator, Deal, Email, Label, Settings } from "./types";
 
 /**
@@ -21,15 +22,11 @@ export function signOff(settings: Settings): string[] {
 }
 
 const firstName = (email: Email, deal: Deal) => ((deal.contact.value ?? email.from.name).split(/\s+/)[0] || "").replace(/[^\p{L}'’-]/gu, "") || "there";
-/** A brand name safe to put in a sentence: cut at the first sentence end ("Glow Skincare. We love…" -> "Glow Skincare"), no links, short. */
-export function cleanBrand(v: string | null): string | null {
-  if (!v) return null;
-  const b = v.split(/[.!?;:\n]\s|[.!?;:\n]$/)[0].replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").replace(/[.,;:!?\s]+$/, "").trim();
-  return b.length >= 2 && b.length <= 40 ? b : null;
-}
 const hasYear = (s: string | null) => !!s && /\b(19|20)\d{2}\b/.test(s);
 const hasDuration = (s: string | null) => !!s && /\b(\d+|one|two|three|six|twelve)\s*[- ]?(day|week|month|year)s?\b|perpetu|in perpetuity|lifetime|forever/i.test(s);
 const addressMissing = (a: string) => !a || /\.invalid$/i.test(a) || !/@/.test(a);
+
+export { cleanBrand };
 
 /** What this draft asks the sender for. Exported so tests (and the UI, later) can see it. */
 export function requestedDetails(email: Email, deal: Deal): string[] {

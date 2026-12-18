@@ -69,6 +69,12 @@ describe("database: migrations and seed", () => {
 });
 
 describe("store: drafts, settings, own emails, encryption", () => {
+  it("a brand saved as 'Glow Skincare. We' is shown clean when read", async () => {
+    const v = await mk(uv("b"));
+    const a = { emailId: "p-old", label: "Real deal", confidence: 80, reason: "x", signs: [], deal: { brand: { value: "Glow Skincare. We", quote: "Glow Skincare. We" }, contact: { value: null, quote: null }, budget: { value: null, quote: null }, deliverables: { value: null, quote: null }, deadline: { value: null, quote: null }, usageRights: { value: null, quote: null } }, draft: null, source: "live", analyzedAt: new Date().toISOString(), injections: [], notes: [] } as unknown as Analysis;
+    await saveAnalysis(v, a);
+    expect((await getAnalyses(v))["p-old"].deal.brand.value).toBe("Glow Skincare");
+  });
   it("keeps drafts and settings per user", async () => {
     const a = await mk(uv("a")), b = await mk(uv("b"));
     await saveDraft(a, { emailId: "e02", text: "mine", status: "approved", updatedAt: "" });

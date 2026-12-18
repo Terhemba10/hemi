@@ -4,6 +4,7 @@
  * Every function takes the signed-in viewer and filters by their user id: another user's rows can not be reached.
  * Demo viewers have no rows and can not write anything.
  */
+import { cleanBrand } from "./parse";
 import { db } from "./db";
 import { decrypt, decryptJson, encrypt, encryptJson } from "./crypto";
 import { DEFAULT_SETTINGS } from "./settings-default";
@@ -67,10 +68,20 @@ export function selfCreator(p: Profile): Creator {
 }
 
 /** The signed-in user's own results. Nothing else: no shared, seeded or sample rows are ever mixed in. The demo has none (its saved results come from code). */
+/** Results saved before the brand cleanup may hold "Glow Skincare. We": clean the brand when reading, so the details panel is right too. */
+function tidy(a: Analysis): Analysis {
+  const b = a.deal?.brand;
+  if (b?.value) {
+    const c = cleanBrand(b.value);
+    if (c !== b.value) a.deal.brand = c ? { value: c, quote: b.quote } : { value: null, quote: null };
+  }
+  return a;
+}
+
 export async function getAnalyses(v: Viewer): Promise<Record<string, Analysis>> {
   if (!isUser(v)) return {};
   const mine = await (await db()).query<{ email_id: string; data: string }>("SELECT email_id, data FROM user_analyses WHERE user_id = $1", [v.id]);
-  return Object.fromEntries(mine.map((r) => [r.email_id, decryptJson<Analysis>(r.data)]));
+  return Object.fromEntries(mine.map((r) => [r.email_id, tidy(decryptJson<Analysis>(r.data))]));
 }
 
 export async function saveAnalysis(v: Viewer, a: Analysis) {
