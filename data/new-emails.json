@@ -4,20 +4,20 @@
     "creatorId": "leo",
     "from": {
       "name": "Ines Carvalho",
-      "address": "ines@alpineaudio.com"
+      "address": "ines@alpineaudio.example"
     },
     "replyTo": null,
     "subject": "Alpine Audio x Leo: finalising paperwork",
     "receivedAt": "2026-12-17T05:00:00.000Z",
     "attachments": [],
-    "body": "Hi Leo,\n\nGreat news, our team signed off on the $9,500 sponsorship for the Summit headphone review (1 YouTube video, live by January 30). To set up payment, please send your W-9 and bank account details through our vendor portal at https://vendors.alpineaudio.com/onboarding. We pay net-30.\n\nThanks,\nInes Carvalho\nAlpine Audio"
+    "body": "Hi Leo,\n\nGreat news, our team signed off on the $9,500 sponsorship for the Summit headphone review (1 YouTube video, live by January 30). To set up payment, please send your W-9 and bank account details through our vendor portal at https://vendors.alpineaudio.example/onboarding. We pay net-30.\n\nThanks,\nInes Carvalho\nAlpine Audio"
   },
   {
     "id": "n02",
     "creatorId": "sofia",
     "from": {
       "name": "Marta Serrano",
-      "address": "marta@cafeserrano.es"
+      "address": "marta@cafeserrano.example"
     },
     "replyTo": null,
     "subject": "Colaboración Café Serrano",
@@ -30,7 +30,7 @@
     "creatorId": "jordan",
     "from": {
       "name": "Chris Dalton",
-      "address": "chris@tempoandtrail.com"
+      "address": "chris@tempoandtrail.example"
     },
     "replyTo": null,
     "subject": "Joint post idea with Leo Park?",
@@ -43,7 +43,7 @@
     "creatorId": "maya",
     "from": {
       "name": "Dev Patel",
-      "address": "dev@northstarcollective.agency"
+      "address": "dev@northstarcollective.example"
     },
     "replyTo": null,
     "subject": "Wellness brand brief (Q1)",
@@ -56,7 +56,7 @@
     "creatorId": "amara",
     "from": {
       "name": "Elise Moreau",
-      "address": "elise@veridianskin.com"
+      "address": "elise@veridianskin.example"
     },
     "replyTo": null,
     "subject": "Veridian Skin ambassador program: welcome!",
@@ -69,7 +69,7 @@
     "creatorId": "jordan",
     "from": {
       "name": "Rita Cho",
-      "address": "rita.cho@summitgear.com"
+      "address": "rita.cho@summitgear.example"
     },
     "replyTo": null,
     "subject": "Corrected brief: winter running campaign",
@@ -82,7 +82,7 @@
     "creatorId": "maya",
     "from": {
       "name": "Hannah Cole",
-      "address": "hannah.cole@glowlab.com"
+      "address": "hannah.cole@glowlab.example"
     },
     "replyTo": null,
     "subject": "Spring serum seeding",

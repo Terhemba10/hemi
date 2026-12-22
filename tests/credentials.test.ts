@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from "../lib/settings-default";
 import { detectSignals } from "../lib/signals";
 import type { Email } from "../lib/types";
 
-const mail = (body: string, subject = "Collaboration", address = "team@brightco-media.com"): Email => ({
+const mail = (body: string, subject = "Collaboration", address = "team@brightco-media.example"): Email => ({
   id: "c1", creatorId: "maya", from: { name: "Team", address }, replyTo: null, subject, receivedAt: "2026-12-17T10:00:00Z", attachments: [], body,
 });
 const codes = (e: Email) => detectSignals(e, getBrands()).signs.map((s) => s.code);
@@ -82,8 +82,8 @@ describe("a request for the reader's password or login", () => {
     expect(codes(mail("See the link.", "Verify your password now"))).toContain("credentials");
   });
   it("does not treat a shared link carrying a password as a login page", () => {
-    const e = mail(offer("Brief: https://brightco-media.com/brief?password=GLOW"));
+    const e = mail(offer("Brief: https://brightco-media.example/brief?password=GLOW"));
     expect(codes(e)).not.toContain("risky-link");
-    expect(codes(mail(offer("Fix it: https://brightco-media.com/reset-password")))).toContain("risky-link");
+    expect(codes(mail(offer("Fix it: https://brightco-media.example/reset-password")))).toContain("risky-link");
   });
 });

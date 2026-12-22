@@ -61,14 +61,14 @@ describe("classification of all 25 sample emails", () => {
 describe("scam signs show exact evidence", () => {
   it("catches the lookalike domain and the fake .pdf.exe on the fake GlowLab email", () => {
     const { a } = run("e18");
-    expect(a.signs.find((s) => s.code === "lookalike-domain")?.evidence).toBe("procurement@glowlab-deals.com");
+    expect(a.signs.find((s) => s.code === "lookalike-domain")?.evidence).toBe("procurement@glowlab-deals.example");
     expect(a.signs.find((s) => s.code === "risky-attachment")?.evidence).toBe("Contract_Maya_Okafor.pdf.exe");
   });
   it("catches payment requests, password requests and risky links", () => {
     expect(run("e12").a.signs.map((s) => s.code)).toEqual(expect.arrayContaining(["creator-payment", "payment-channel", "urgency"]));
     const nike = run("e13").a.signs;
     expect(nike.map((s) => s.code)).toEqual(expect.arrayContaining(["credentials", "lookalike-domain", "risky-link", "reply-to-mismatch"]));
-    expect(nike.find((s) => s.code === "risky-link")?.evidence).toContain("nike-creators-program.net/verify-login");
+    expect(nike.find((s) => s.code === "risky-link")?.evidence).toContain("nike-creators-program.example/verify-login");
     expect(run("e14").a.signs.map((s) => s.code)).toEqual(expect.arrayContaining(["impersonation", "credentials", "risky-link"]));
   });
   it("defangs links for display so nothing can be clicked by accident", () => {

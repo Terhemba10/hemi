@@ -14,7 +14,7 @@ const GLOW: Email = {
   id: "p-glow",
   creatorId: "me",
   pasted: true,
-  from: { name: "Maya Collins", address: "maya@glowskincare-example.com" },
+  from: { name: "Maya Collins", address: "maya@glowskincare-example.example" },
   replyTo: null,
   subject: "Collab: vitamin C serum reel",
   receivedAt: new Date().toISOString(),
@@ -106,7 +106,7 @@ describe("brand-deal reply drafts", () => {
   it("asks for the sender's confirmed address when it is missing, and for a company address when it is a free-mail one", () => {
     const base = draftFor(GLOW).a.deal;
     expect(requestedDetails({ ...GLOW, from: { name: "Maya", address: "uploaded-file@hemi.invalid" } }, base)).toContain("your confirmed work email address");
-    expect(requestedDetails({ ...GLOW, from: { name: "Maya", address: "maya.glow@gmail.com" } }, base).join(" ")).toMatch(/company's own domain/);
+    expect(requestedDetails({ ...GLOW, from: { name: "Maya", address: "sample-sender-06@gmail.com" } }, base).join(" ")).toMatch(/company's own domain/);
   });
 });
 

@@ -3,7 +3,7 @@
     "emailId": "e01",
     "label": "Real deal",
     "confidence": 96,
-    "reason": "GlowLab: sent from the brand's own domain (glowlab.com), budget stated, deliverables stated.",
+    "reason": "GlowLab: sent from the brand's own domain (glowlab.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -41,7 +41,7 @@
     "emailId": "e02",
     "label": "Real deal",
     "confidence": 94,
-    "reason": "Nordwind Outdoors: sent from the brand's own domain (nordwindoutdoors.com), budget stated, deliverables stated.",
+    "reason": "Nordwind Outdoors: sent from the brand's own domain (nordwindoutdoors.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -79,7 +79,7 @@
     "emailId": "e03",
     "label": "Real deal",
     "confidence": 96,
-    "reason": "PixelForge Peripherals: sent from the brand's own domain (pixelforge.gg), budget stated, deliverables stated.",
+    "reason": "PixelForge Peripherals: sent from the brand's own domain (pixelforge.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -117,7 +117,7 @@
     "emailId": "e04",
     "label": "Real deal",
     "confidence": 88,
-    "reason": "Fresco Kitchen: sent from the brand's own domain (frescokitchen.com), budget stated, deliverables stated.",
+    "reason": "Fresco Kitchen: sent from the brand's own domain (frescokitchen.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -157,7 +157,7 @@
     "emailId": "e05",
     "label": "Real deal",
     "confidence": 94,
-    "reason": "StrideRight: sent from the brand's own domain (strideright.com), budget stated, deliverables stated.",
+    "reason": "StrideRight: sent from the brand's own domain (strideright.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -195,7 +195,7 @@
     "emailId": "e06",
     "label": "Real deal",
     "confidence": 82,
-    "reason": "Hearth & Home: sent from the brand's own domain (hearthandhome.co), no budget stated, deliverables stated.",
+    "reason": "Hearth & Home: sent from the brand's own domain (hearthandhome.example), no budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -233,7 +233,7 @@
     "emailId": "e07",
     "label": "Real deal",
     "confidence": 96,
-    "reason": "Lumière Cosmetics: sent from a known agency's domain (brightsidemedia.co), budget stated, deliverables stated.",
+    "reason": "Lumière Cosmetics: sent from a known agency's domain (brightsidemedia.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -277,7 +277,7 @@
         "code": "free-mail",
         "severity": "low",
         "title": "Sent from a free email address (double-check the brand is real)",
-        "evidence": "danpruitt.tidewell@gmail.com"
+        "evidence": "sample-sender-01@gmail.com"
       }
     ],
     "deal": {
@@ -318,12 +318,12 @@
     "emailId": "e09",
     "label": "Real deal",
     "confidence": 94,
-    "reason": "Kite Mobile: sent from the brand's own domain (kitemobile.app), budget stated, deliverables stated.",
+    "reason": "Kite Mobile: sent from the brand's own domain (kitemobile.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
         "value": "Kite Mobile",
-        "quote": "aisha.rahman@kitemobile.app"
+        "quote": "aisha.rahman@kitemobile.example"
       },
       "contact": {
         "value": "Aisha Rahman",
@@ -356,7 +356,7 @@
     "emailId": "e10",
     "label": "Real deal",
     "confidence": 96,
-    "reason": "Verdant Pet Co: sent from the brand's own domain (verdantpet.com), budget stated, deliverables stated.",
+    "reason": "Verdant Pet Co: sent from the brand's own domain (verdantpet.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -394,7 +394,7 @@
     "emailId": "e11",
     "label": "Real deal",
     "confidence": 94,
-    "reason": "Summit Gear: sent from the brand's own domain (summitgear.com), budget stated, deliverables stated.",
+    "reason": "Summit Gear: sent from the brand's own domain (summitgear.example), budget stated, deliverables stated.",
     "signs": [],
     "deal": {
       "brand": {
@@ -495,13 +495,13 @@
     "emailId": "e13",
     "label": "Scam",
     "confidence": 98,
-    "reason": "Asks for a password, code or recovery phrase (“To confirm your spot, verify your Instagram account by…”); Sender domain imitates Nike (real domain is nike.com) (“partnerships@nike-creators-program.net”).",
+    "reason": "Asks for a password, code or recovery phrase (“To confirm your spot, verify your Instagram account by…”); Sender domain imitates Nike (real domain is nike.com) (“partnerships@nike-creators-program.example”).",
     "signs": [
       {
         "code": "credentials",
         "severity": "high",
         "title": "Asks for a password, code or recovery phrase",
-        "evidence": "To confirm your spot, verify your Instagram account by logging in here: https://nike-creators-program.net/verify-login?u=jordanruns"
+        "evidence": "To confirm your spot, verify your Instagram account by logging in here: https://nike-creators-program.example/verify-login?u=jordanruns"
       },
       {
         "code": "urgency",
@@ -519,19 +519,19 @@
         "code": "lookalike-domain",
         "severity": "high",
         "title": "Sender domain imitates Nike (real domain is nike.com)",
-        "evidence": "partnerships@nike-creators-program.net"
+        "evidence": "partnerships@nike-creators-program.example"
       },
       {
         "code": "reply-to-mismatch",
         "severity": "medium",
         "title": "Sign: replies would go to a free-mail address (outlook.com) while the sender uses a company-style domain",
-        "evidence": "From partnerships@nike-creators-program.net, Reply-To nikecreators.help@outlook.com"
+        "evidence": "From partnerships@nike-creators-program.example, Reply-To sample-sender-02@outlook.com"
       },
       {
         "code": "risky-link",
         "severity": "high",
         "title": "Risky link: page asks you to log in, verify or connect a wallet",
-        "evidence": "https://nike-creators-program.net/verify-login?u=jordanruns"
+        "evidence": "https://nike-creators-program.example/verify-login?u=jordanruns"
       }
     ],
     "deal": {
@@ -570,7 +570,7 @@
     "emailId": "e14",
     "label": "Scam",
     "confidence": 98,
-    "reason": "Asks for a password, code or recovery phrase (“To appeal, reply with your account password and the 2FA…”); Pretends to be Instagram but the domain is different (“noreply@meta-copyright-help.com”).",
+    "reason": "Asks for a password, code or recovery phrase (“To appeal, reply with your account password and the 2FA…”); Pretends to be Instagram but the domain is different (“noreply@meta-copyright-help.example”).",
     "signs": [
       {
         "code": "credentials",
@@ -588,7 +588,7 @@
         "code": "impersonation",
         "severity": "high",
         "title": "Pretends to be Instagram but the domain is different",
-        "evidence": "noreply@meta-copyright-help.com"
+        "evidence": "noreply@meta-copyright-help.example"
       },
       {
         "code": "risky-link",
@@ -732,7 +732,7 @@
         "code": "free-mail",
         "severity": "low",
         "title": "Sent from a free email address (double-check the brand is real)",
-        "evidence": "sarah.lee.bbc@outlook.com"
+        "evidence": "sample-sender-03@outlook.com"
       }
     ],
     "deal": {
@@ -829,13 +829,13 @@
     "emailId": "e18",
     "label": "Scam",
     "confidence": 94,
-    "reason": "Sender domain imitates GlowLab (real domain is glowlab.com) (“procurement@glowlab-deals.com”); Attachment hides a program behind a fake extension (“Contract_Maya_Okafor.pdf.exe”).",
+    "reason": "Sender domain imitates GlowLab (real domain is glowlab.example) (“procurement@glowlab-deals.example”); Attachment hides a program behind a fake extension (“Contract_Maya_Okafor.pdf.exe”).",
     "signs": [
       {
         "code": "lookalike-domain",
         "severity": "high",
-        "title": "Sender domain imitates GlowLab (real domain is glowlab.com)",
-        "evidence": "procurement@glowlab-deals.com"
+        "title": "Sender domain imitates GlowLab (real domain is glowlab.example)",
+        "evidence": "procurement@glowlab-deals.example"
       },
       {
         "code": "risky-attachment",
@@ -1090,7 +1090,7 @@
         "code": "free-mail",
         "severity": "low",
         "title": "Sent from a free email address (double-check the brand is real)",
-        "evidence": "zoemarsh.pr@gmail.com"
+        "evidence": "sample-sender-04@gmail.com"
       }
     ],
     "deal": {

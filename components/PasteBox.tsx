@@ -101,7 +101,7 @@ export default function PasteBox({ consented, prominent }: { consented: boolean;
         <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="pb-subject">Subject</label><input id="pb-subject" className={input} value={f.subject} onChange={set("subject")} /></div>
           <div><label className={label} htmlFor="pb-name">Sender name</label><input id="pb-name" className={input} value={f.fromName} onChange={set("fromName")} /></div>
-          <div><label className={label} htmlFor="pb-addr">Sender email address *</label><input id="pb-addr" className={input} value={f.fromAddress} onChange={set("fromAddress")} placeholder="name@brand.com" required /></div>
+          <div><label className={label} htmlFor="pb-addr">Sender email address *</label><input id="pb-addr" className={input} value={f.fromAddress} onChange={set("fromAddress")} placeholder="name@brand.example" required /></div>
           <div><label className={label} htmlFor="pb-reply">Reply-To (optional)</label><input id="pb-reply" className={input} value={f.replyTo} onChange={set("replyTo")} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="pb-att">Attachment file names (optional, comma separated)</label><input id="pb-att" className={input} value={f.attachments} onChange={set("attachments")} /></div>
           <div className="sm:col-span-2"><label className={label} htmlFor="pb-body">Email text *</label><textarea id="pb-body" rows={8} className={input} value={f.body} onChange={set("body")} required />{f.body.length > 8000 && <p className="mt-1 text-xs text-muted" role="status">Long email: only the first 8,000 characters are used.</p>}</div>

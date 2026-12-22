@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const body = clip(b.body, 8000);
   const address = clip(b.fromAddress, 200);
   if (body.length < 5) return NextResponse.json({ error: "Paste the email text." }, { status: 400 });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return NextResponse.json({ error: "Enter the sender's email address, e.g. name@brand.com." }, { status: 400 });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return NextResponse.json({ error: "Enter the sender's email address, e.g. name@brand.example." }, { status: 400 });
   if (await atEmailCap(viewer)) return NextResponse.json({ error: `You have ${MAX_EMAILS} saved emails. Delete some to add more.` }, { status: 400 });
 
   const email: Email = {

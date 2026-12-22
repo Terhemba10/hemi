@@ -21,7 +21,7 @@ import type { Analysis } from "@/lib/types";
 
 const saved = { ...process.env };
 /** A viewer with a valid uuid made from one hex character. */
-const uv = (c: string) => userViewer(`00000000-0000-0000-0000-${c.repeat(12)}`, `${c}@x.com`);
+const uv = (c: string) => userViewer(`00000000-0000-0000-0000-${c.repeat(12)}`, `${c}@x.example`);
 beforeAll(() => {
   delete process.env.DATABASE_URL;
   resetDbForTests();
@@ -278,10 +278,10 @@ describe("accounts and sessions", () => {
   });
   it("Google: checks issuer, audience, expiry, nonce and verified email", () => {
     const now = 1_000_000;
-    const c = { sub: "1", email: "A@B.com", email_verified: true, aud: "cid", iss: "https://accounts.google.com", exp: now + 60, nonce: "n" };
-    expect(checkClaims(c, "cid", "n", now)).toEqual({ sub: "1", email: "a@b.com" });
+    const c = { sub: "1", email: "A@B.example", email_verified: true, aud: "cid", iss: "https://accounts.google.com", exp: now + 60, nonce: "n" };
+    expect(checkClaims(c, "cid", "n", now)).toEqual({ sub: "1", email: "a@b.example" });
     expect(() => checkClaims({ ...c, aud: "other" }, "cid", "n", now)).toThrow();
-    expect(() => checkClaims({ ...c, iss: "https://evil.com" }, "cid", "n", now)).toThrow();
+    expect(() => checkClaims({ ...c, iss: "https://evil.example" }, "cid", "n", now)).toThrow();
     expect(() => checkClaims({ ...c, exp: now - 1 }, "cid", "n", now)).toThrow();
     expect(() => checkClaims({ ...c, nonce: "x" }, "cid", "n", now)).toThrow();
     expect(() => checkClaims({ ...c, email_verified: false }, "cid", "n", now)).toThrow();
@@ -301,7 +301,7 @@ describe("owner Gmail mode", () => {
     expect(isOwner(userViewer("u", "owner@example.com"))).toBe(false);
     on();
     expect(isOwner(userViewer("u", "Owner@Example.com"))).toBe(true);
-    expect(isOwner(userViewer("u", "someone@else.com"))).toBe(false);
+    expect(isOwner(userViewer("u", "someone@else.example"))).toBe(false);
     expect(isOwner(demoViewer())).toBe(false);
     expect(isOwner(null)).toBe(false);
     delete process.env.GMAIL_REFRESH_TOKEN;
@@ -310,7 +310,7 @@ describe("owner Gmail mode", () => {
     expect(isOwner(userViewer("u", "owner@example.com"))).toBe(false);
   });
   const b64 = (s: string) => Buffer.from(s).toString("base64url");
-  const msg = (id: string, labels: string[]) => ({ id, labelIds: labels, internalDate: "1700000000000", payload: { mimeType: "text/plain", headers: [{ name: "From", value: "Brand Co <hi@brand.co>" }, { name: "Subject", value: "Offer" }], body: { data: b64("Hello there") } } });
+  const msg = (id: string, labels: string[]) => ({ id, labelIds: labels, internalDate: "1700000000000", payload: { mimeType: "text/plain", headers: [{ name: "From", value: "Brand Co <hi@brand.example>" }, { name: "Subject", value: "Offer" }], body: { data: b64("Hello there") } } });
   function fakeGmail() {
     const calls: { url: string; method: string }[] = [];
     setGmailFetchForTests(async (u, init) => {
@@ -331,7 +331,7 @@ describe("owner Gmail mode", () => {
     const calls = fakeGmail();
     expect((await listLabeled()).map((m) => m.id)).toEqual(["msg-in-1"]);
     const e = await getLabeled("msg-in-1", "maya");
-    expect(e?.from.address).toBe("hi@brand.co");
+    expect(e?.from.address).toBe("hi@brand.example");
     const gmail = calls.filter((c) => c.url.includes("gmail.googleapis.com"));
     expect(gmail.length).toBeGreaterThan(0);
     expect(gmail.every((c) => c.method === "GET")).toBe(true);

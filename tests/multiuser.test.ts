@@ -53,7 +53,7 @@ async function addOwn(U: { id: string; email: string }, n: string) {
   return "p-" + n;
 }
 const as = (u: { token: string } | null) => { state.cookie = u?.token ?? ""; state.demo = false; };
-const pasteBody = (text = "Hi, we would like to sponsor you. Budget $2,000. Call +1 415 555 0134.") => ({ fromAddress: "jane.doe@brandco.com", fromName: "Jane", subject: "Sponsorship", body: text });
+const pasteBody = (text = "Hi, we would like to sponsor you. Budget $2,000. Call +1 415 555 0134.") => ({ fromAddress: "jane.doe@brandco.example", fromName: "Jane", subject: "Sponsorship", body: text });
 
 beforeAll(() => { delete process.env.DATABASE_URL; resetDbForTests(); });
 beforeEach(() => { live.mockReset(); live.mockImplementation(async (e: { id: string }) => fakeLive(e.id)); process.env.GEMINI_PLAN = "free"; });
@@ -65,8 +65,8 @@ describe("authorization: user A can never reach user B's items (404, never 403)"
   beforeAll(async () => {
     live.mockImplementation(async (e: { id: string }) => fakeLive(e.id));
     process.env.GEMINI_PLAN = "free";
-    A = await signUp("a-owner@x.com", { consent: true });
-    B = await signUp("b-intruder@x.com", { consent: true });
+    A = await signUp("a-owner@x.example", { consent: true });
+    B = await signUp("b-intruder@x.example", { consent: true });
     as(A);
     const r = await paste(req("POST", "/api/paste", pasteBody("Sponsorship offer from A's brand, budget $2,000 for one video.")));
     idA = (await r.json()).id;
@@ -129,13 +129,13 @@ describe("authorization: user A can never reach user B's items (404, never 403)"
 
 describe("account export and deletion", () => {
   it("exports everything for the user, decrypted, and deleting the account removes all of it", async () => {
-    const U = await signUp("gone@x.com", { consent: true });
-    const other = await signUp("stays@x.com", { consent: true });
+    const U = await signUp("gone@x.example", { consent: true });
+    const other = await signUp("stays@x.example", { consent: true });
     as(U);
     const id = (await (await paste(req("POST", "/api/paste", pasteBody("Please reply about the SPONSOR-BODY-77 campaign, $900.")))).json()).id;
     await saveDraftRoute(req("POST", "/api/drafts", { emailId: id, text: "my draft text", status: "draft" }));
     const exp = JSON.parse(await (await exportRoute(req("GET", "/api/account/export"))).text());
-    expect(exp.account.email).toBe("gone@x.com");
+    expect(exp.account.email).toBe("gone@x.example");
     expect(exp.emails[0].body).toContain("SPONSOR-BODY-77");
     expect(exp.results.length).toBe(1);
     expect(exp.drafts[0].text).toBe("my draft text");
@@ -160,7 +160,7 @@ describe("account export and deletion", () => {
 
 describe("onboarding and first sign-in", () => {
   it("a new user is not onboarded until name and kind are saved", async () => {
-    const U = await signUp("new@x.com", { onboarded: false });
+    const U = await signUp("new@x.example", { onboarded: false });
     const v = { kind: "user" as const, id: U.id, email: U.email };
     expect((await getProfile(v))?.onboarded).toBe(false);
     as(U);
@@ -178,7 +178,7 @@ describe("onboarding and first sign-in", () => {
 
 describe("free mode: consent, offline-only, limits, paid switch", () => {
   it("without consent: AI is refused, pasted emails get offline checks only, nothing reaches the AI", async () => {
-    const U = await signUp("noconsent@x.com", { consent: false });
+    const U = await signUp("noconsent@x.example", { consent: false });
     as(U);
     const sample = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e03") }));
     expect(sample.status).toBe(403);
@@ -191,7 +191,7 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
     expect(a).toBeUndefined(); // no stored AI result; the page shows the offline safety checks
   });
   it("consent is stored with a timestamp, then AI works", async () => {
-    const U = await signUp("consenting@x.com", { consent: false });
+    const U = await signUp("consenting@x.example", { consent: false });
     as(U);
     expect((await consentRoute(req("POST", "/api/consent", { accepted: false }))).status).toBe(400);
     expect((await consentRoute(req("POST", "/api/consent", { accepted: true }))).status).toBe(200);
@@ -202,20 +202,20 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
   });
   it("paid plan skips the consent screen", async () => {
     process.env.GEMINI_PLAN = "paid";
-    const U = await signUp("paidmode@x.com", { consent: false });
+    const U = await signUp("paidmode@x.example", { consent: false });
     as(U);
     expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e06") }))).status).toBe(200);
     expect(live).toHaveBeenCalledTimes(1);
   });
   it("an unknown GEMINI_PLAN value means free (safe default)", async () => {
     process.env.GEMINI_PLAN = "enterprise";
-    const U = await signUp("unknownplan@x.com", { consent: false });
+    const U = await signUp("unknownplan@x.example", { consent: false });
     as(U);
     expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e07") }))).status).toBe(403);
   });
   it("when the daily limit is reached: friendly message, saved results stay, nothing is charged twice", async () => {
     process.env.LIMIT_USER_DAILY = "1";
-    const U = await signUp("limited@x.com", { consent: true });
+    const U = await signUp("limited@x.example", { consent: true });
     as(U);
     expect((await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e08") }))).status).toBe(200);
     const r = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e09") }));
@@ -229,7 +229,7 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
   });
   it("the site-wide cap stops everyone with a friendly message", async () => {
     process.env.LIMIT_GLOBAL_DAILY = "0";
-    const U = await signUp("globalcap@x.com", { consent: true });
+    const U = await signUp("globalcap@x.example", { consent: true });
     as(U);
     const r = await analyze(req("POST", "/api/analyze", { emailId: await addOwn(U, "e10") }));
     expect(r.status).toBe(429);
@@ -239,7 +239,7 @@ describe("free mode: consent, offline-only, limits, paid switch", () => {
 
 describe("saveAnalysis keeps other users' results apart", () => {
   it("per-user results are stored under the owner only", async () => {
-    const A = await signUp("sa-a@x.com"), B = await signUp("sa-b@x.com");
+    const A = await signUp("sa-a@x.example"), B = await signUp("sa-b@x.example");
     await saveAnalysis({ kind: "user", id: A.id, email: A.email }, fakeLive("p-own"));
     expect((await getAnalyses({ kind: "user", id: B.id, email: B.email }))["p-own"]).toBeUndefined();
     expect(getEmails().length).toBe(25);
@@ -249,7 +249,7 @@ describe("saveAnalysis keeps other users' results apart", () => {
 describe("clean start: real accounts show only their own data", () => {
   const view = (U: { id: string; email: string }) => ({ kind: "user" as const, id: U.id, email: U.email });
   it("a brand-new user sees zero emails, zero results and zero drafts", async () => {
-    const U = await signUp("fresh@x.com", { consent: true });
+    const U = await signUp("fresh@x.example", { consent: true });
     expect(await getRows(view(U))).toEqual([]);
     expect(await getAnalyses(view(U))).toEqual({});
     expect(await getDrafts(view(U))).toEqual({});
@@ -257,7 +257,7 @@ describe("clean start: real accounts show only their own data", () => {
     for (const t of ["user_emails", "user_analyses", "drafts"]) expect((await d.query(`SELECT 1 FROM ${t} WHERE user_id=$1`, [U.id])).length, t).toBe(0);
   });
   it("signing up and onboarding never put sample emails in the account", async () => {
-    const U = await signUp("onboarding-clean@x.com", { onboarded: false });
+    const U = await signUp("onboarding-clean@x.example", { onboarded: false });
     as(U);
     expect((await onboardingRoute(req("POST", "/api/onboarding", { name: "Sam", kind: "brand" }))).status).toBe(200);
     expect(await getRows(view(U))).toEqual([]);
@@ -273,7 +273,7 @@ describe("clean start: real accounts show only their own data", () => {
     expect(JSON.stringify([await d.query("SELECT count(*) FROM user_emails"), await d.query("SELECT count(*) FROM user_analyses"), await d.query("SELECT count(*) FROM users")])).toBe(before);
   });
   it("Load sample emails is optional: samples are flagged, can be removed, and only touch the caller", async () => {
-    const A = await signUp("samples-a@x.com", { consent: true }), B = await signUp("samples-b@x.com", { consent: true });
+    const A = await signUp("samples-a@x.example", { consent: true }), B = await signUp("samples-b@x.example", { consent: true });
     as(A);
     const own = await addOwn(A, "keepme");
     expect((await samplesRoute(req("POST", "/api/samples", { action: "load" }))).status).toBe(200);
@@ -309,7 +309,7 @@ describe("deleting emails", () => {
   }
 
   it("the owner deletes an email and its result and draft are removed too, then it is gone", async () => {
-    const A = await signUp("del-a@x.com", { consent: true });
+    const A = await signUp("del-a@x.example", { consent: true });
     const id = await withData(A, "d1");
     expect(await count("user_emails", "id", A)).toBe(1);
     expect(await count("user_analyses", "email_id", A)).toBe(1);
@@ -324,7 +324,7 @@ describe("deleting emails", () => {
   });
 
   it("another user gets 404 and nothing is removed", async () => {
-    const A = await signUp("del-owner@x.com", { consent: true }), B = await signUp("del-other@x.com", { consent: true });
+    const A = await signUp("del-owner@x.example", { consent: true }), B = await signUp("del-other@x.example", { consent: true });
     const id = await withData(A, "d2");
     as(B);
     expect((await del(id)).status).toBe(404);
@@ -335,7 +335,7 @@ describe("deleting emails", () => {
   });
 
   it("signed-out visitors and the demo can not delete (401 / 403)", async () => {
-    const A = await signUp("del-auth@x.com");
+    const A = await signUp("del-auth@x.example");
     const id = await withData(A, "d3");
     as(null);
     expect((await del(id)).status).toBe(401);
@@ -345,7 +345,7 @@ describe("deleting emails", () => {
   });
 
   it("Delete all my emails removes only the caller's emails, results and drafts; the account and settings stay", async () => {
-    const A = await signUp("wipe-a@x.com", { consent: true }), B = await signUp("wipe-b@x.com", { consent: true });
+    const A = await signUp("wipe-a@x.example", { consent: true }), B = await signUp("wipe-b@x.example", { consent: true });
     await withData(A, "w1");
     await withData(A, "w2");
     await withData(B, "w3");

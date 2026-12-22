@@ -3,8 +3,8 @@ import { parseEmailFile } from "@/lib/email-file";
 
 describe("uploaded email files", () => {
   it("reads headers and body from an .eml", () => {
-    const r = parseEmailFile("From: \"Jane Doe\" <jane@brand.com>\r\nReply-To: Sales <sales@brand.com>\r\nSubject: Sponsorship\r\n offer\r\n\r\nHi there,\r\nBudget $2,000.");
-    expect(r).toMatchObject({ fromName: "Jane Doe", fromAddress: "jane@brand.com", replyTo: "sales@brand.com", subject: "Sponsorship offer" });
+    const r = parseEmailFile("From: \"Jane Doe\" <jane@brand.example>\r\nReply-To: Sales <sales@brand.example>\r\nSubject: Sponsorship\r\n offer\r\n\r\nHi there,\r\nBudget $2,000.");
+    expect(r).toMatchObject({ fromName: "Jane Doe", fromAddress: "jane@brand.example", replyTo: "sales@brand.example", subject: "Sponsorship offer" });
     expect(r.body).toBe("Hi there,\nBudget $2,000.");
   });
   it("treats plain text as just the body", () => {

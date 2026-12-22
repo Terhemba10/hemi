@@ -4,7 +4,7 @@
     "creatorId": "leo",
     "from": {
       "name": "Katja Brandt",
-      "address": "katja@kopfhoerer-werk.de"
+      "address": "katja@kopfhoerer-werk.example"
     },
     "replyTo": null,
     "subject": "Kooperation: Kopfhörer-Review",
@@ -17,7 +17,7 @@
     "creatorId": "sofia",
     "from": {
       "name": "Imogen Hale",
-      "address": "imogen.hale@tidepoolgoods.co.uk"
+      "address": "imogen.hale@tidepoolgoods.example"
     },
     "replyTo": null,
     "subject": "Tidepool Goods x Sofia: invoice details",
@@ -30,7 +30,7 @@
     "creatorId": "amara",
     "from": {
       "name": "Corey Briggs",
-      "address": "corey@homenestambassadors.com"
+      "address": "corey@homenestambassadors.example"
     },
     "replyTo": null,
     "subject": "Become a HomeNest ambassador (starter kit)",
@@ -43,7 +43,7 @@
     "creatorId": "maya",
     "from": {
       "name": "Priya Nair",
-      "address": "priya@velvetroot.com"
+      "address": "priya@velvetroot.example"
     },
     "replyTo": null,
     "subject": "Velvet Root x Maya: 2 TikToks",
@@ -56,20 +56,20 @@
     "creatorId": "jordan",
     "from": {
       "name": "Creator Hub Weekly",
-      "address": "news@creatorhubweekly.io"
+      "address": "news@creatorhubweekly.example"
     },
     "replyTo": null,
     "subject": "This week: 30% off Pro, plus 5 thumbnail tricks",
     "receivedAt": "2026-12-16T13:00:00.000Z",
     "attachments": [],
-    "body": "Hey creator,\n\nThis week in Creator Hub Weekly: 5 thumbnail tricks, our new scheduler, and 30% off Pro until Sunday. Limited time offer!\n\nRead the full issue on the blog.\n\nYou're receiving this because you signed up at creatorhubweekly.io. Unsubscribe any time."
+    "body": "Hey creator,\n\nThis week in Creator Hub Weekly: 5 thumbnail tricks, our new scheduler, and 30% off Pro until Sunday. Limited time offer!\n\nRead the full issue on the blog.\n\nYou're receiving this because you signed up at creatorhubweekly.example. Unsubscribe any time."
   },
   {
     "id": "f06",
     "creatorId": "leo",
     "from": {
       "name": "Ray Turner",
-      "address": "rayturner84@gmail.com"
+      "address": "sample-sender-05@gmail.com"
     },
     "replyTo": null,
     "subject": "collab?",
@@ -82,7 +82,7 @@
     "creatorId": "maya",
     "from": {
       "name": "Dana Whitfield",
-      "address": "dana@lumenvpn.com"
+      "address": "dana@lumenvpn.example"
     },
     "replyTo": null,
     "subject": "Lumen VPN integration, April launch",
@@ -95,7 +95,7 @@
     "creatorId": "sofia",
     "from": {
       "name": "Accounts Dept",
-      "address": "billing@creator-payouts-desk.com"
+      "address": "billing@creator-payouts-desk.example"
     },
     "replyTo": null,
     "subject": "Payment of $4,000 pending: action needed",
@@ -123,7 +123,7 @@
     "creatorId": "amara",
     "from": {
       "name": "Joel Brandt",
-      "address": "joel@oakandwren.com"
+      "address": "joel@oakandwren.example"
     },
     "replyTo": null,
     "subject": "Oak & Wren: gifting + commission",
@@ -136,7 +136,7 @@
     "creatorId": "jordan",
     "from": {
       "name": "Mei Tanaka",
-      "address": "mei@stridelabs.com"
+      "address": "mei@stridelabs.example"
     },
     "replyTo": null,
     "subject": "Stride Labs x Jordan: trail shoe launch",
@@ -149,7 +149,7 @@
     "creatorId": "leo",
     "from": {
       "name": "Gwen Alder",
-      "address": "gwen@frameforge.com"
+      "address": "gwen@frameforge.example"
     },
     "replyTo": null,
     "subject": "FrameForge capture card review (gated brief)",
@@ -162,7 +162,7 @@
     "creatorId": "sofia",
     "from": {
       "name": "Lucía Romero",
-      "address": "lucia@casaviva.es"
+      "address": "lucia@casaviva.example"
     },
     "replyTo": null,
     "subject": "Propuesta de colaboración Casa Viva",
@@ -175,7 +175,7 @@
     "creatorId": "jordan",
     "from": {
       "name": "Token Rewards",
-      "address": "partners@runchain-rewards.com"
+      "address": "partners@runchain-rewards.example"
     },
     "replyTo": null,
     "subject": "Paid in USDT: run & earn partnership",
@@ -188,7 +188,7 @@
     "creatorId": "maya",
     "from": {
       "name": "Olivia Grant",
-      "address": "olivia@pinkbloom.com"
+      "address": "olivia@pinkbloom.example"
     },
     "replyTo": null,
     "subject": "Availability for April?",

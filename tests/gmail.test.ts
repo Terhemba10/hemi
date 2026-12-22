@@ -121,7 +121,7 @@ const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   throw new Error(`Blocked path: ${p}`);
 }) as typeof fetch;
 
-const msg = (id: string, o: Partial<FakeMsg> = {}): FakeMsg => ({ id, labels: ["INBOX", "CATEGORY_PERSONAL"], from: "Maya <maya@glowskincare.com>", subject: `Collab ${id}`, text: "Hi, one reel for $500 please.", date: 1_760_000_000_000 + Number(id.replace(/\D/g, "") || 0) * 1000, ...o });
+const msg = (id: string, o: Partial<FakeMsg> = {}): FakeMsg => ({ id, labels: ["INBOX", "CATEGORY_PERSONAL"], from: "Maya <maya@glowskincare.example>", subject: `Collab ${id}`, text: "Hi, one reel for $500 please.", date: 1_760_000_000_000 + Number(id.replace(/\D/g, "") || 0) * 1000, ...o });
 const many = (n: number, prefix = "m") => Array.from({ length: n }, (_, i) => msg(`${prefix}${i + 1}`));
 
 async function signUp(email: string, opts: { consent?: boolean } = {}) {
@@ -189,7 +189,7 @@ describe("1. the feature flag", () => {
     expect(gmailEnabled()).toBe(false);
   });
   it("when off, status says disabled and every Gmail route answers 404 without calling anyone", async () => {
-    const A = await signUp("flag-a@x.com");
+    const A = await signUp("flag-a@x.example");
     process.env.GMAIL_CONNECT_ENABLED = "false";
     as(A);
     expect((await getGmailStatus(view(A))).enabled).toBe(false);
@@ -210,7 +210,7 @@ describe("1. the feature flag", () => {
 describe("2. the beta cap counts distinct users who ever connected", () => {
   it("lets in users up to the cap, counts a user once, and tells the next one the beta is full", async () => {
     process.env.GMAIL_USER_CAP = "2";
-    const [A, B, C] = [await signUp("cap-a@x.com"), await signUp("cap-b@x.com"), await signUp("cap-c@x.com")];
+    const [A, B, C] = [await signUp("cap-a@x.example"), await signUp("cap-b@x.example"), await signUp("cap-c@x.example")];
     expect((await connect(A)).ok).toBe(true);
     expect((await connect(A)).ok).toBe(true); // reconnecting is the same user: still one
     const n = async () => (await (await db()).query<{ c: number }>("SELECT count(*)::int c FROM users WHERE gmail_first_connected_at IS NOT NULL"))[0].c;
@@ -223,7 +223,7 @@ describe("2. the beta cap counts distinct users who ever connected", () => {
   });
   it("disconnecting does not free a slot (everyone who ever connected counts), and a counted user can always come back", async () => {
     process.env.GMAIL_USER_CAP = "1";
-    const [A, C] = [await signUp("cap2-a@x.com"), await signUp("cap2-c@x.com")];
+    const [A, C] = [await signUp("cap2-a@x.example"), await signUp("cap2-c@x.example")];
     await connect(A);
     await disconnectGmail(A.id);
     expect((await startConnect(view(C), ORIGIN)).ok).toBe(false);
@@ -231,7 +231,7 @@ describe("2. the beta cap counts distinct users who ever connected", () => {
   });
   it("at the cap the user is also refused at the callback (a race): permission taken back, nothing stored", async () => {
     process.env.GMAIL_USER_CAP = "1";
-    const [A, C] = [await signUp("cap3-a@x.com"), await signUp("cap3-c@x.com")];
+    const [A, C] = [await signUp("cap3-a@x.example"), await signUp("cap3-c@x.example")];
     const s = await started(C); // C starts while there is room...
     expect(s.ok).toBe(true);
     await connect(A); // ...then A takes the last slot
@@ -244,7 +244,7 @@ describe("2. the beta cap counts distinct users who ever connected", () => {
   });
   it("the start route sends a user back with the plain 'full' message and sets no Gmail cookie", async () => {
     process.env.GMAIL_USER_CAP = "0";
-    const C = await signUp("cap4-c@x.com");
+    const C = await signUp("cap4-c@x.example");
     as(C);
     const r = await startRoute(req("POST", "/api/gmail/start"));
     expect(r.status).toBe(303);
@@ -255,7 +255,7 @@ describe("2. the beta cap counts distinct users who ever connected", () => {
 
 describe("3. consent step: scope, incremental authorization, CSRF state", () => {
   it("the start route redirects to Google asking only for gmail.readonly, offline access and incremental authorization, with PKCE and an HttpOnly state cookie", async () => {
-    const A = await signUp("start-a@x.com");
+    const A = await signUp("start-a@x.example");
     as(A);
     const r = await startRoute(req("POST", "/api/gmail/start"));
     expect(r.status).toBe(303);
@@ -267,7 +267,7 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(q.get("include_granted_scopes")).toBe("true");
     expect(q.get("access_type")).toBe("offline");
     expect(q.get("code_challenge_method")).toBe("S256");
-    expect(q.get("login_hint")).toBe("start-a@x.com");
+    expect(q.get("login_hint")).toBe("start-a@x.example");
     expect(q.get("redirect_uri")).toBe(`${ORIGIN}/api/auth/google/callback`);
     const cookie = r.headers.get("set-cookie")!;
     expect(cookie).toMatch(/hemi_gmail=/);
@@ -284,7 +284,7 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(new URL(authUrl({ clientId: "c", redirectUri: "r", state: "s", nonce: "n", challenge: "ch" })).searchParams.get("scope")).toBe("openid email");
   });
   it("a wrong, missing or unreadable state is refused: no token exchange, nothing stored", async () => {
-    const A = await signUp("csrf-a@x.com");
+    const A = await signUp("csrf-a@x.example");
     const s = await started(A);
     const tx = JSON.parse(s.cookie);
     gm.idEmail = A.email;
@@ -298,7 +298,7 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(await connRow(A)).toBeUndefined();
   });
   it("a state cookie started by another user is refused (nobody can finish someone else's connection)", async () => {
-    const [A, B] = [await signUp("csrf2-a@x.com"), await signUp("csrf2-b@x.com")];
+    const [A, B] = [await signUp("csrf2-a@x.example"), await signUp("csrf2-b@x.example")];
     const s = await started(A);
     const tx = JSON.parse(s.cookie);
     gm.idEmail = B.email;
@@ -307,7 +307,7 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(await connRow(B)).toBeUndefined();
   });
   it("the shared Google callback hands the Gmail return trip to the Gmail check (bad state -> /gmail?error=state)", async () => {
-    const A = await signUp("csrf3-a@x.com");
+    const A = await signUp("csrf3-a@x.example");
     as(A);
     const s = await started(A);
     const r = await authCallback(new Request(`${ORIGIN}/api/auth/google/callback?code=c&state=wrong`, { headers: { host: "localhost:3000", cookie: `hemi_gmail=${encodeURIComponent(s.cookie)}` } }));
@@ -315,7 +315,7 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(await connRow(A)).toBeUndefined();
   });
   it("a good return trip through the shared callback connects and goes to the inbox", async () => {
-    const A = await signUp("csrf4-a@x.com");
+    const A = await signUp("csrf4-a@x.example");
     as(A);
     const s = await started(A);
     const tx = JSON.parse(s.cookie);
@@ -326,13 +326,13 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
     expect(await connRow(A)).toBeDefined();
   });
   it("if the user says no at Google, nothing is stored", async () => {
-    const A = await signUp("deny-a@x.com");
+    const A = await signUp("deny-a@x.example");
     const s = await started(A);
     expect(await finishConnect(view(A), { origin: ORIGIN, code: null, state: JSON.parse(s.cookie).s, error: "access_denied", cookie: s.cookie })).toEqual({ ok: false, error: "denied" });
     expect(await connRow(A)).toBeUndefined();
   });
   it("if the gmail.readonly box was not granted, nothing is stored and the grant is revoked", async () => {
-    const A = await signUp("scope-a@x.com");
+    const A = await signUp("scope-a@x.example");
     gm.scope = "openid email";
     expect(await connect(A)).toEqual({ ok: false, error: "scope" });
     expect(await connRow(A)).toBeUndefined();
@@ -342,15 +342,15 @@ describe("3. consent step: scope, incremental authorization, CSRF state", () => 
 
 describe("4. the connected Google account must be the one the user signed in with", () => {
   it("refuses a different account, revokes what Google just granted, stores nothing and does not count the user", async () => {
-    const A = await signUp("who-a@x.com");
-    expect(await connect(A, { email: "someone-else@gmail.com" })).toEqual({ ok: false, error: "mismatch" });
+    const A = await signUp("who-a@x.example");
+    expect(await connect(A, { email: "sample-sender-08@gmail.com" })).toEqual({ ok: false, error: "mismatch" });
     expect(await connRow(A)).toBeUndefined();
     expect(gm.revoked).toEqual([TOKEN_SECRET]);
     expect((await (await db()).query<{ at: unknown }>("SELECT gmail_first_connected_at at FROM users WHERE id=$1", [A.id]))[0].at).toBeNull();
     expect(gm.calls.some((c) => c.url.includes("gmail.googleapis.com"))).toBe(false);
   });
   it("refuses the same address with a different Google subject id, accepts the right one", async () => {
-    const A = await signUp("who2-a@x.com");
+    const A = await signUp("who2-a@x.example");
     await (await db()).query("UPDATE users SET google_sub='sub-original' WHERE id=$1", [A.id]);
     gm.idSub = "sub-different";
     expect(await connect(A)).toEqual({ ok: false, error: "mismatch" });
@@ -358,14 +358,14 @@ describe("4. the connected Google account must be the one the user signed in wit
     expect((await connect(A)).ok).toBe(true);
   });
   it("is case-insensitive about the address", async () => {
-    const A = await signUp("who3-a@x.com");
-    expect((await connect(A, { email: "WHO3-A@X.COM" })).ok).toBe(true);
+    const A = await signUp("who3-a@x.example");
+    expect((await connect(A, { email: "WHO3-A@X.EXAMPLE" })).ok).toBe(true);
   });
 });
 
 describe("5. the token is stored encrypted and never leaks", () => {
   it("the refresh token is AES-GCM encrypted at rest, decrypts to the real value, and is not in any response or export", async () => {
-    const A = await signUp("tok-a@x.com", { consent: true });
+    const A = await signUp("tok-a@x.example", { consent: true });
     as(A);
     expect((await connect(A)).ok).toBe(true);
     gm.msgs = many(2);
@@ -379,7 +379,7 @@ describe("5. the token is stored encrypted and never leaks", () => {
   });
   it("is never written to the console", async () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
-    const A = await signUp("tok2-a@x.com");
+    const A = await signUp("tok2-a@x.example");
     await connect(A);
     gm.msgs = many(1);
     await syncGmail(view(A));
@@ -393,7 +393,7 @@ describe("5. the token is stored encrypted and never leaks", () => {
 
 describe("6. sync: what is read and what is stored", () => {
   it("includes Spam and every category, excludes Trash, drafts and mail you only sent; labels and categories are stored", async () => {
-    const A = await signUp("sync-a@x.com");
+    const A = await signUp("sync-a@x.example");
     await connect(A);
     gm.msgs = [
       msg("p1", { labels: ["INBOX", "CATEGORY_PERSONAL"] }),
@@ -417,7 +417,7 @@ describe("6. sync: what is read and what is stored", () => {
     expect(list).toMatch(/newer_than:30d/);
   });
   it("even if Gmail returned a Trash message, it is dropped locally", async () => {
-    const A = await signUp("sync2-a@x.com");
+    const A = await signUp("sync2-a@x.example");
     await connect(A);
     gm.leakTrash = true;
     gm.msgs = [msg("t1", { labels: ["TRASH", "INBOX"] }), msg("t2")];
@@ -425,10 +425,10 @@ describe("6. sync: what is read and what is stored", () => {
     expect((await gmailIds(A)).map((e) => e.id)).toEqual(["g-t2"]);
   });
   it("stores sender, subject, date, labels and text; HTML becomes text; the body is size-capped; encoded headers are decoded", async () => {
-    const A = await signUp("sync3-a@x.com");
+    const A = await signUp("sync3-a@x.example");
     await connect(A);
     gm.msgs = [
-      msg("h1", { subject: "=?UTF-8?B?Q2Fmw6kgY29sbGFi?=", from: '"=?UTF-8?Q?Zo=C3=AB?=" <Zoe@Brand.Example>', text: undefined, html: '<html><head><style>p{color:red}</style></head><body><p>Hello &amp; welcome</p><script>alert(1)</script><p>Budget&nbsp;$800 <a href="https://evil.example/x">click here</a></p></body></html>', replyTo: "Zoe <zoe.pay@gmail.com>" }),
+      msg("h1", { subject: "=?UTF-8?B?Q2Fmw6kgY29sbGFi?=", from: '"=?UTF-8?Q?Zo=C3=AB?=" <Zoe@Brand.Example>', text: undefined, html: '<html><head><style>p{color:red}</style></head><body><p>Hello &amp; welcome</p><script>alert(1)</script><p>Budget&nbsp;$800 <a href="https://evil.example/x">click here</a></p></body></html>', replyTo: "Zoe <sample-sender-09@gmail.com>" }),
       msg("h2", { text: "x".repeat(50_000) }),
     ];
     await syncGmail(view(A));
@@ -436,7 +436,7 @@ describe("6. sync: what is read and what is stored", () => {
     const e = all.find((x) => x.id === "g-h1")!;
     expect(e.subject).toBe("Café collab");
     expect(e.from).toEqual({ name: "Zoë", address: "zoe@brand.example" });
-    expect(e.replyTo).toBe("zoe.pay@gmail.com");
+    expect(e.replyTo).toBe("sample-sender-09@gmail.com");
     expect(e.body).toContain("Hello & welcome");
     expect(e.body).toContain("Budget $800 click here");
     expect(e.body).not.toMatch(/<|alert\(1\)|color:red|evil\.example/);
@@ -444,17 +444,17 @@ describe("6. sync: what is read and what is stored", () => {
     expect(all.find((x) => x.id === "g-h2")!.body.length).toBe(8000);
   });
   it("is stored encrypted and owned by that user", async () => {
-    const A = await signUp("sync4-a@x.com");
+    const A = await signUp("sync4-a@x.example");
     await connect(A);
     gm.msgs = [msg("e1", { text: "SECRET-GMAIL-BODY-9876" })];
     await syncGmail(view(A));
     const raw = JSON.stringify(await (await db()).query("SELECT * FROM user_emails WHERE user_id=$1", [A.id]));
     expect(raw).not.toContain("SECRET-GMAIL-BODY-9876");
-    expect(raw).not.toContain("maya@glowskincare.com");
+    expect(raw).not.toContain("maya@glowskincare.example");
     expect((await getPasted(view(A)))[0].body).toContain("SECRET-GMAIL-BODY-9876");
   });
   it("attachments: only file NAMES are kept, the attachment endpoint is never called, and Gmail is only ever read with GET", async () => {
-    const A = await signUp("att-a@x.com");
+    const A = await signUp("att-a@x.example");
     await connect(A);
     gm.msgs = [msg("a1", { attachments: ["rate-card.pdf", "contract.docx"] })];
     await syncGmail(view(A));
@@ -468,7 +468,7 @@ describe("6. sync: what is read and what is stored", () => {
     expect(calls.every((c) => /\/gmail\/v1\/users\/me\/(profile|history|messages)/.test(c.url))).toBe(true);
   });
   it("sync is idempotent and never overwrites an email the user already has (its results stay)", async () => {
-    const A = await signUp("idem-a@x.com");
+    const A = await signUp("idem-a@x.example");
     await connect(A);
     gm.msgs = many(3);
     await syncGmail(view(A));
@@ -483,7 +483,7 @@ describe("6. sync: what is read and what is stored", () => {
 
 describe("7. sync limits and the history id", () => {
   it(`the first import takes at most ${FIRST_IMPORT_MAX} messages and remembers Gmail's history id`, async () => {
-    const A = await signUp("lim-a@x.com");
+    const A = await signUp("lim-a@x.example");
     await connect(A);
     gm.msgs = many(250);
     gm.historyId = 4242;
@@ -493,7 +493,7 @@ describe("7. sync limits and the history id", () => {
     expect((await connRow(A)).history_id).toBe("4242");
   });
   it(`later syncs add at most ${LATER_SYNC_MAX} new messages and continue where they stopped`, async () => {
-    const A = await signUp("lim2-a@x.com");
+    const A = await signUp("lim2-a@x.example");
     await connect(A);
     gm.msgs = many(5);
     gm.historyId = 1000;
@@ -514,7 +514,7 @@ describe("7. sync limits and the history id", () => {
     expect((await gmailIds(A)).length).toBe(155);
   });
   it("an incremental sync asks Gmail only for what was added since the stored history id, and skips Trash", async () => {
-    const A = await signUp("lim3-a@x.com");
+    const A = await signUp("lim3-a@x.example");
     await connect(A);
     gm.msgs = many(2);
     gm.historyId = 500;
@@ -530,7 +530,7 @@ describe("7. sync limits and the history id", () => {
     expect(gm.calls.some((c) => c.url.includes("/messages/gone"))).toBe(false); // trashed: never fetched
   });
   it("an expired or invalid history id falls back to re-syncing the last 30 days", async () => {
-    const A = await signUp("fall-a@x.com");
+    const A = await signUp("fall-a@x.example");
     await connect(A);
     gm.msgs = many(3);
     gm.historyId = 10;
@@ -545,7 +545,7 @@ describe("7. sync limits and the history id", () => {
     expect(decodeURIComponent(gm.calls.filter((c) => c.url.includes("/messages?")).at(-1)!.url)).toContain("newer_than:30d");
   });
   it("Gmail rate limits give a friendly message, keep what was saved, and do not advance the history id", async () => {
-    const A = await signUp("rate-a@x.com");
+    const A = await signUp("rate-a@x.example");
     await connect(A);
     gm.msgs = many(3);
     gm.historyId = 7;
@@ -564,7 +564,7 @@ describe("7. sync limits and the history id", () => {
     expect((await gmailIds(A)).length).toBe(4);
   });
   it("the sync endpoint is rate-limited per user (4 a minute) without blocking other users", async () => {
-    const [A, B] = [await signUp("rl-a@x.com"), await signUp("rl-b@x.com")];
+    const [A, B] = [await signUp("rl-a@x.example"), await signUp("rl-b@x.example")];
     await connect(A);
     await connect(B);
     as(A);
@@ -576,7 +576,7 @@ describe("7. sync limits and the history id", () => {
     expect((await syncRoute(req("POST", "/api/gmail/sync"))).status).toBe(200);
   });
   it("Gmail being down gives a friendly 503, never a stack trace", async () => {
-    const A = await signUp("down-a@x.com");
+    const A = await signUp("down-a@x.example");
     await connect(A);
     setGmailConnectFetchForTests((async (i: RequestInfo | URL, init?: RequestInit) => (String(i).includes("gmail.googleapis.com") ? new Response("boom", { status: 500 }) : fakeFetch(i, init))) as typeof fetch);
     const r = await syncGmail(view(A));
@@ -587,7 +587,7 @@ describe("7. sync limits and the history id", () => {
 
 describe("8. expired or revoked permission", () => {
   it("shows the Reconnect message, marks the connection, and recovers after reconnecting", async () => {
-    const A = await signUp("exp-a@x.com");
+    const A = await signUp("exp-a@x.example");
     as(A);
     await connect(A);
     gm.refreshOk = false;
@@ -605,7 +605,7 @@ describe("8. expired or revoked permission", () => {
     expect((await syncGmail(view(A))).ok).toBe(true);
   });
   it("a token Gmail rejects mid-sync also asks to reconnect", async () => {
-    const A = await signUp("exp2-a@x.com");
+    const A = await signUp("exp2-a@x.example");
     await connect(A);
     setGmailConnectFetchForTests((async (i: RequestInfo | URL, init?: RequestInit) => (String(i).includes("gmail.googleapis.com") ? new Response("{}", { status: 401 }) : fakeFetch(i, init))) as typeof fetch);
     expect(await syncGmail(view(A))).toMatchObject({ ok: false, reconnect: true });
@@ -614,7 +614,7 @@ describe("8. expired or revoked permission", () => {
 
 describe("9. user isolation on every Gmail route", () => {
   it("B can not sync, read, delete, analyse or export A's Gmail mail, and B's disconnect does not touch A", async () => {
-    const [A, B] = [await signUp("iso-a@x.com", { consent: true }), await signUp("iso-b@x.com", { consent: true })];
+    const [A, B] = [await signUp("iso-a@x.example", { consent: true }), await signUp("iso-b@x.example", { consent: true })];
     await connect(A);
     gm.msgs = [msg("iso1", { text: "A-PRIVATE-GMAIL-TEXT" })];
     await syncGmail(view(A));
@@ -631,7 +631,7 @@ describe("9. user isolation on every Gmail route", () => {
     expect(gm.revoked).toEqual([]); // B had nothing to revoke, and A's token was not touched
   });
   it("a sync only ever writes to the caller's own inbox", async () => {
-    const [A, B] = [await signUp("iso2-a@x.com"), await signUp("iso2-b@x.com")];
+    const [A, B] = [await signUp("iso2-a@x.example"), await signUp("iso2-b@x.example")];
     await connect(A);
     await connect(B);
     gm.msgs = many(2);
@@ -644,11 +644,11 @@ describe("9. user isolation on every Gmail route", () => {
 
 describe("10. no automatic AI on synced mail; the AI runs only on a click, after consent", () => {
   it("sync and the inbox rows run the offline safety checks only: no AI call, no request to any AI service, scams badged", async () => {
-    const A = await signUp("ai-a@x.com", { consent: true });
+    const A = await signUp("ai-a@x.example", { consent: true });
     await connect(A);
     gm.msgs = [
       msg("ok1", { text: "Hi, one reel for $500 please." }),
-      msg("sc1", { from: "Pay Desk <desk@brandboost-media.xyz>", replyTo: "pay.desk@gmail.com", subject: "URGENT sponsorship payment", text: "You must pay a $150 processing fee within 24 hours to release your $5,000." }),
+      msg("sc1", { from: "Pay Desk <desk@brandboost-media.xyz>", replyTo: "sample-sender-10@gmail.com", subject: "URGENT sponsorship payment", text: "You must pay a $150 processing fee within 24 hours to release your $5,000." }),
     ];
     await syncGmail(view(A));
     const rows = await getRows(view(A));
@@ -663,7 +663,7 @@ describe("10. no automatic AI on synced mail; the AI runs only on a click, after
     expect(gm.calls.some((c) => /generativelanguage|anthropic|groq/.test(c.url))).toBe(false);
   });
   it("Analyse with AI needs the free-mode consent first: without it, no AI call", async () => {
-    const A = await signUp("ai2-a@x.com");
+    const A = await signUp("ai2-a@x.example");
     as(A);
     await connect(A);
     gm.msgs = many(1);
@@ -674,7 +674,7 @@ describe("10. no automatic AI on synced mail; the AI runs only on a click, after
     expect(live).not.toHaveBeenCalled();
   });
   it("after consent, clicking Analyse runs the AI for exactly that one message and no other", async () => {
-    const A = await signUp("ai3-a@x.com", { consent: true });
+    const A = await signUp("ai3-a@x.example", { consent: true });
     as(A);
     await connect(A);
     gm.msgs = many(3);
@@ -702,7 +702,7 @@ describe("11. disconnect and data control", () => {
   const count = async (A: U, t: string, col: string, like: string) => (await (await db()).query(`SELECT 1 FROM ${t} WHERE user_id=$1 AND ${col} LIKE $2`, [A.id, like])).length;
 
   it("Disconnect revokes the token at Google, deletes Gmail emails, results and drafts, and keeps pasted and uploaded ones", async () => {
-    const A = await setup("dis-a@x.com");
+    const A = await setup("dis-a@x.example");
     expect((await disconnectRoute(req("POST", "/api/gmail/disconnect"))).status).toBe(200);
     expect(gm.revoked).toEqual([TOKEN_SECRET]);
     expect(await connRow(A)).toBeUndefined();
@@ -715,21 +715,21 @@ describe("11. disconnect and data control", () => {
     expect((await getGmailStatus(view(A))).connected).toBe(false);
   });
   it("Delete all my emails also removes the Gmail emails and the token (and revokes it)", async () => {
-    const A = await setup("wipe-a@x.com");
+    const A = await setup("wipe-a@x.example");
     expect((await wipeAll(req("DELETE", "/api/emails"))).status).toBe(200);
     expect(gm.revoked).toEqual([TOKEN_SECRET]);
     expect(await connRow(A)).toBeUndefined();
     expect((await (await db()).query("SELECT 1 FROM user_emails WHERE user_id=$1", [A.id])).length).toBe(0);
   });
   it("Delete my account removes everything, including the token, and revokes it", async () => {
-    const A = await setup("acct-a@x.com");
+    const A = await setup("acct-a@x.example");
     expect((await deleteAccountRoute(req("POST", "/api/account/delete", { confirm: "DELETE" }))).status).toBe(200);
     expect(gm.revoked).toEqual([TOKEN_SECRET]);
     for (const t of ["gmail_connections", "user_emails", "user_analyses", "drafts"]) expect((await (await db()).query(`SELECT 1 FROM ${t} WHERE user_id=$1`, [A.id])).length, t).toBe(0);
     expect((await (await db()).query("SELECT 1 FROM users WHERE id=$1", [A.id])).length).toBe(0);
   });
   it("deleting still works if Google can not be reached to revoke", async () => {
-    const A = await setup("net-a@x.com");
+    const A = await setup("net-a@x.example");
     setGmailConnectFetchForTests((async (i: RequestInfo | URL, init?: RequestInit) => {
       if (String(i).includes("/revoke")) throw new Error("offline");
       return fakeFetch(i, init);
@@ -739,7 +739,7 @@ describe("11. disconnect and data control", () => {
     expect(await count(A, "user_emails", "id", "g-%")).toBe(0);
   });
   it("Export my data includes the Gmail-synced emails and the connection status, never the token", async () => {
-    const A = await setup("exp-data-a@x.com");
+    const A = await setup("exp-data-a@x.example");
     const j = await (await exportRoute(req("GET", "/api/account/export"))).json();
     expect(j.emails.filter((e: { source?: string }) => e.source === "gmail").length).toBe(3);
     expect(j.gmail).toMatchObject({ connected: true, googleAccount: A.email });
@@ -747,7 +747,7 @@ describe("11. disconnect and data control", () => {
     expect(JSON.stringify(j)).not.toMatch(/refresh_token|refreshToken/);
   });
   it("one email can be deleted from the inbox like any other, without disconnecting", async () => {
-    const A = await setup("one-a@x.com");
+    const A = await setup("one-a@x.example");
     expect((await delEmail(req("DELETE", "/api/emails/g-m1"), ctx("g-m1"))).status).toBe(200);
     expect((await gmailIds(A)).length).toBe(2);
     expect(await connRow(A)).toBeDefined();
@@ -767,7 +767,7 @@ describe("12. helpers", () => {
     expect(decodeWords("=?utf-8?q?Caf=C3=A9_deal?=")).toBe("Café deal");
   });
   it("messageToEmail never reads attachment data", () => {
-    const e = messageToEmail({ id: "q1", labelIds: ["INBOX"], internalDate: "1", payload: { mimeType: "multipart/mixed", headers: [{ name: "From", value: "a@b.co" }], parts: [{ mimeType: "text/plain", filename: "notes.txt", body: { data: b64("ATTACHED-CONTENT") } }] } });
+    const e = messageToEmail({ id: "q1", labelIds: ["INBOX"], internalDate: "1", payload: { mimeType: "multipart/mixed", headers: [{ name: "From", value: "a@b.example" }], parts: [{ mimeType: "text/plain", filename: "notes.txt", body: { data: b64("ATTACHED-CONTENT") } }] } });
     expect(JSON.stringify(e)).not.toContain("ATTACHED-CONTENT");
     expect(e.attachments).toEqual(["notes.txt"]);
   });
@@ -782,7 +782,7 @@ describe("13. the Connect button works under the site's Content-Security-Policy"
     expect(fs.readFileSync("next.config.mjs", "utf8")).toContain("form-action 'self'");
   });
   it("the start route answers a fetch with JSON {url} and sets the state cookie", async () => {
-    const A = await signUp("json-a@x.com");
+    const A = await signUp("json-a@x.example");
     as(A);
     const r = await startRoute(new Request(`${ORIGIN}/api/gmail/start`, { method: "POST", headers: { host: "localhost:3000", origin: ORIGIN, accept: "application/json", "x-forwarded-for": "203.0.113.200" } }));
     expect(r.status).toBe(200);
@@ -792,7 +792,7 @@ describe("13. the Connect button works under the site's Content-Security-Policy"
   });
   it("when the beta is full a fetch gets a clear message, not a silent redirect", async () => {
     process.env.GMAIL_USER_CAP = "0";
-    const A = await signUp("json-b@x.com");
+    const A = await signUp("json-b@x.example");
     as(A);
     const r = await startRoute(new Request(`${ORIGIN}/api/gmail/start`, { method: "POST", headers: { host: "localhost:3000", origin: ORIGIN, accept: "application/json", "x-forwarded-for": "203.0.113.201" } }));
     expect(r.status).toBe(409);

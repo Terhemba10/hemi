@@ -40,22 +40,22 @@ describe("encryption at rest", () => {
 describe("personal data filter", () => {
   it("replaces email names, phone numbers and long digit strings, keeps the domain, and restores them", () => {
     const r = makeRedactor();
-    const text = "Write to jane.doe@brandco.com or call +1 (415) 555-0134. IBAN 12345678901234. Budget $12,500, due 2026-12-18, 3 reels.";
+    const text = "Write to jane.doe@brandco.example or call +1 (415) 555-0134. IBAN 12345678901234. Budget $12,500, due 2026-12-18, 3 reels.";
     const out = r.redact(text);
     expect(out).not.toContain("jane.doe");
     expect(out).not.toContain("555-0134");
     expect(out).not.toContain("12345678901234");
-    expect(out).toContain("@brandco.com");
+    expect(out).toContain("@brandco.example");
     expect(out).toContain("$12,500");
     expect(out).toContain("2026-12-18");
     expect(r.restore(out)).toBe(text);
   });
   it("uses the same placeholder for the same value and restores inside JSON safely", () => {
     const r = makeRedactor();
-    const a = r.redact("a@x.com and a@x.com");
-    expect(a).toBe("[EMAIL_1]@x.com and [EMAIL_1]@x.com");
-    const j = r.restoreJson('{"reason":"mail [EMAIL_1]@x.com"}');
-    expect(JSON.parse(j).reason).toBe("mail a@x.com");
+    const a = r.redact("a@x.example and a@x.example");
+    expect(a).toBe("[EMAIL_1]@x.example and [EMAIL_1]@x.example");
+    const j = r.restoreJson('{"reason":"mail [EMAIL_1]@x.example"}');
+    expect(JSON.parse(j).reason).toBe("mail a@x.example");
   });
   it("leaves ordinary numbers, prices and dates alone", () => {
     const r = makeRedactor();
@@ -75,14 +75,14 @@ describe("what really goes to Gemini in free mode", () => {
   });
   afterEach(() => { setFetchForTests(null); process.env = { ...saved }; });
 
-  const email: Email = { ...getEmails()[1], id: "p-pii", pasted: true, from: { name: "Jane", address: "jane.doe@brandco.com" }, body: "Hi! Budget $2,000 for 2 reels. Reach me at +1 415 555 0134 or jane.doe@brandco.com." };
+  const email: Email = { ...getEmails()[1], id: "p-pii", pasted: true, from: { name: "Jane", address: "jane.doe@brandco.example" }, body: "Hi! Budget $2,000 for 2 reels. Reach me at +1 415 555 0134 or jane.doe@brandco.example." };
   const run = (on: boolean) => withPrivacyFilter(on, () => analyzeLive(email, getCreator(getEmails()[1].creatorId)!, getBrands(), DEFAULT_SETTINGS, getNow()));
 
   function capture() {
     const sent: string[] = [];
     setFetchForTests(async (_u, init) => {
       sent.push(String(init?.body));
-      return geminiOk(sent.length === 1 ? JSON.stringify({ label: "Real deal", confidence: 90, reason: "Contact [EMAIL_1]@brandco.com offers $2,000.", scam_signs: [], deal: { budget: { value: "$2,000", quote: "$2,000" } } }) : "Hi Jane, thanks!");
+      return geminiOk(sent.length === 1 ? JSON.stringify({ label: "Real deal", confidence: 90, reason: "Contact [EMAIL_1]@brandco.example offers $2,000.", scam_signs: [], deal: { budget: { value: "$2,000", quote: "$2,000" } } }) : "Hi Jane, thanks!");
     });
     return sent;
   }
@@ -95,13 +95,13 @@ describe("what really goes to Gemini in free mode", () => {
       expect(body).not.toContain("jane.doe");
       expect(body).not.toContain("555 0134");
     }
-    expect(sent[0]).toContain("[EMAIL_1]@brandco.com");
-    expect(a.reason).toContain("jane.doe@brandco.com"); // placeholder put back
+    expect(sent[0]).toContain("[EMAIL_1]@brandco.example");
+    expect(a.reason).toContain("jane.doe@brandco.example"); // placeholder put back
   });
   it("paid mode: text is sent as is", async () => {
     const sent = capture();
     await run(false);
-    expect(sent[0]).toContain("jane.doe@brandco.com");
+    expect(sent[0]).toContain("jane.doe@brandco.example");
   });
   it("429 from Google is retried, then shown as a friendly failure (offline result), never as a raw error", async () => {
     let calls = 0;

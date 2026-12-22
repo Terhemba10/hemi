@@ -1,73 +1,73 @@
 [
   {
     "name": "GlowLab",
-    "domain": "glowlab.com",
+    "domain": "glowlab.example",
     "kind": "brand",
     "category": "Skincare"
   },
   {
     "name": "Nordwind Outdoors",
-    "domain": "nordwindoutdoors.com",
+    "domain": "nordwindoutdoors.example",
     "kind": "brand",
     "category": "Outdoor gear"
   },
   {
     "name": "PixelForge Peripherals",
-    "domain": "pixelforge.gg",
+    "domain": "pixelforge.example",
     "kind": "brand",
     "category": "Gaming hardware"
   },
   {
     "name": "Fresco Kitchen",
-    "domain": "frescokitchen.com",
+    "domain": "frescokitchen.example",
     "kind": "brand",
     "category": "Meal kits"
   },
   {
     "name": "StrideRight",
-    "domain": "strideright.com",
+    "domain": "strideright.example",
     "kind": "brand",
     "category": "Running shoes"
   },
   {
     "name": "Hearth & Home",
-    "domain": "hearthandhome.co",
+    "domain": "hearthandhome.example",
     "kind": "brand",
     "category": "Home goods"
   },
   {
     "name": "Lumière Cosmetics",
-    "domain": "lumierecosmetics.com",
+    "domain": "lumierecosmetics.example",
     "kind": "brand",
     "category": "Cosmetics"
   },
   {
     "name": "Brightside Media",
-    "domain": "brightsidemedia.co",
+    "domain": "brightsidemedia.example",
     "kind": "agency",
     "category": "Influencer agency"
   },
   {
     "name": "Tidewell Tea",
-    "domain": "tidewelltea.com",
+    "domain": "tidewelltea.example",
     "kind": "brand",
     "category": "Tea"
   },
   {
     "name": "Kite Mobile",
-    "domain": "kitemobile.app",
+    "domain": "kitemobile.example",
     "kind": "brand",
     "category": "Mobile app"
   },
   {
     "name": "Verdant Pet Co",
-    "domain": "verdantpet.com",
+    "domain": "verdantpet.example",
     "kind": "brand",
     "category": "Pet care"
   },
   {
     "name": "Summit Gear",
-    "domain": "summitgear.com",
+    "domain": "summitgear.example",
     "kind": "brand",
     "category": "Outdoor apparel"
   },
@@ -79,13 +79,13 @@
   },
   {
     "name": "Orchid Labs",
-    "domain": "orchidlabs.io",
+    "domain": "orchidlabs.example",
     "kind": "brand",
     "category": "Unknown"
   },
   {
     "name": "Cedar Studios",
-    "domain": "cedarstudios.co",
+    "domain": "cedarstudios.example",
     "kind": "brand",
     "category": "Creative studio"
   }

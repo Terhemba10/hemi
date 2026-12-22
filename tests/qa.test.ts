@@ -61,7 +61,7 @@ describe("long pasted emails", () => {
 
 describe("encoded .eml headers", () => {
   it("decodes non-English names and subjects", () => {
-    const e = parseEmailFile("From: =?UTF-8?B?Sm9zw6kgR2FyY8OtYQ==?= <jose@casaluz.es>\nSubject: =?UTF-8?Q?Colaboraci=C3=B3n_pagada?=\n\nHola");
+    const e = parseEmailFile("From: =?UTF-8?B?Sm9zw6kgR2FyY8OtYQ==?= <jose@casaluz.example>\nSubject: =?UTF-8?Q?Colaboraci=C3=B3n_pagada?=\n\nHola");
     expect(e.fromName).toBe("José García");
     expect(e.subject).toBe("Colaboración pagada");
     expect(decodeWords("=?bad-charset?B?aGk=?=")).toBe("=?bad-charset?B?aGk=?=");
@@ -121,7 +121,7 @@ describe("hidden instructions are listed once", () => {
 });
 
 describe("wording on real users' results", () => {
-  const email = { id: "p-9", creatorId: "me", pasted: true, from: { name: "Lukas", address: "lukas@fernwerk.de" }, replyTo: null, subject: "Paid video", receivedAt: new Date().toISOString(), attachments: [], body: "We are Fernwerk and want 1 video. Budget: 1.500 €." } as Email;
+  const email = { id: "p-9", creatorId: "me", pasted: true, from: { name: "Lukas", address: "lukas@fernwerk.example" }, replyTo: null, subject: "Paid video", receivedAt: new Date().toISOString(), attachments: [], body: "We are Fernwerk and want 1 video. Budget: 1.500 €." } as Email;
   it("never compares with a minimum rate the user does not have", () => {
     const me = { ...getCreator(getEmails()[0].creatorId)!, id: "me", name: "Qa", minRate: 0 };
     const a = analyzeOffline(email, me, getBrands(), DEFAULT_SETTINGS, new Date());

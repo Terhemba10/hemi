@@ -273,7 +273,7 @@
       "reason": "Genuine brand collaboration offer with clear deliverables, budget, and timeline.",
       "deal": {
         "brand": "FrameForge",
-        "contact": "Gwen Alder <gwen@frameforge.com>",
+        "contact": "Gwen Alder <gwen@frameforge.example>",
         "budget": "$7,000",
         "deliverables": "YouTube review of our new capture card",
         "deadline": "January 22",
@@ -296,7 +296,7 @@
       "reason": "Genuine brand collaboration offer from Casa Viva with clear deliverables and budget.",
       "deal": {
         "brand": "Casa Viva",
-        "contact": "Lucía Romero <lucia@casaviva.es>",
+        "contact": "Lucía Romero <lucia@casaviva.example>",
         "budget": "600 EUR",
         "deliverables": "2 reels sobre cocina",
         "deadline": "20/01",

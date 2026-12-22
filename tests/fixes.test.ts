@@ -16,7 +16,7 @@ const now = getNow();
 const brands = getBrands();
 const creator = getCreator("maya")!;
 const mk = (over: Partial<Email> & { body: string }): Email => ({
-  id: "t1", creatorId: "maya", from: { name: "Ines Carvalho", address: "ines@alpineaudio.com" }, replyTo: null,
+  id: "t1", creatorId: "maya", from: { name: "Ines Carvalho", address: "ines@alpineaudio.example" }, replyTo: null,
   subject: "Hello", receivedAt: "2026-12-16T09:00:00Z", attachments: [], ...over,
 });
 const ai = (over: Partial<ParsedClassification> = {}): ParsedClassification => ({ ok: true, label: "Real deal", confidence: 90, reason: "ok", signs: [], injections: [], deal: emptyDeal(), ...over });
@@ -110,7 +110,7 @@ describe("rule 2: instruction-injection detection is precise", () => {
 });
 
 describe("rule 1: Needs checking for real-looking offers that ask for bank or tax details", () => {
-  const body = "Hi Maya,\n\nOur team signed off on the $9,500 sponsorship for the Summit headphone review (1 YouTube video, live by January 30). To set up payment, please send your W-9 and bank account details through our vendor portal at https://vendors.alpineaudio.com/onboarding. We pay net-30.\n\nInes Carvalho\nAlpine Audio";
+  const body = "Hi Maya,\n\nOur team signed off on the $9,500 sponsorship for the Summit headphone review (1 YouTube video, live by January 30). To set up payment, please send your W-9 and bank account details through our vendor portal at https://vendors.alpineaudio.example/onboarding. We pay net-30.\n\nInes Carvalho\nAlpine Audio";
   it("an AI 'Real deal' becomes Needs checking, with the reason and a safe draft", () => {
     const e = mk({ body });
     const a = run(e, ai({ deal: { ...emptyDeal(), brand: field("Alpine Audio"), budget: field("$9,500"), deliverables: field("1 YouTube video") } }));
@@ -131,7 +131,7 @@ describe("rule 1: Needs checking for real-looking offers that ask for bank or ta
   it("clear scam signs still mean Scam, even with a bank ask", () => {
     const e = mk({ body: body + "\n\nAlso you must pay a $50 insurance fee first." });
     expect(run(e, ai()).label).toBe("Scam");
-    const e2 = mk({ from: { name: "Ines", address: "ines@gmail.com" }, body });
+    const e2 = mk({ from: { name: "Ines", address: "sample-sender-07@gmail.com" }, body });
     expect(run(e2, ai({ label: "Scam" })).label).toBe("Scam"); // free mail: not real-looking
     const e3 = mk({ replyTo: "payments@other-domain.xyz", body });
     expect(run(e3, ai()).label).not.toBe("Needs checking");

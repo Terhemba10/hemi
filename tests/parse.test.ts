@@ -5,7 +5,7 @@ import type { Email } from "@/lib/types";
 const email: Email = {
   id: "t1",
   creatorId: "maya",
-  from: { name: "Ann Lee", address: "ann@acme.com" },
+  from: { name: "Ann Lee", address: "ann@acme.example" },
   replyTo: null,
   subject: "Collab",
   receivedAt: "2026-12-17T06:00:00Z",

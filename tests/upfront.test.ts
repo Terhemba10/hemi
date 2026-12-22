@@ -8,7 +8,7 @@ import { detectSignals } from "@/lib/signals";
 import type { Brand, Creator, Email } from "@/lib/types";
 import { upfrontPayment } from "@/lib/upfront";
 
-const mk = (body: string, subject = "About your sponsorship"): Email => ({ id: "p-t", pasted: true, creatorId: "c1", from: { name: "Pay Desk", address: "desk@brandco.com" }, subject, body, attachments: [], receivedAt: "2026-12-18T10:00:00Z" }) as unknown as Email;
+const mk = (body: string, subject = "About your sponsorship"): Email => ({ id: "p-t", pasted: true, creatorId: "c1", from: { name: "Pay Desk", address: "desk@brandco.example" }, subject, body, attachments: [], receivedAt: "2026-12-18T10:00:00Z" }) as unknown as Email;
 const run = (body: string, subject?: string) => analyzeUnjudged(mk(body, subject), creators[0] as Creator, brands as Brand[], new Date("2026-12-18T12:00:00Z"));
 const flagged = (body: string, subject?: string) => detectSignals(mk(body, subject), brands as Brand[]).signs.some((s) => s.code === "creator-payment");
 

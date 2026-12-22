@@ -13,7 +13,7 @@ const URGENT: Email = {
   creatorId: "me",
   pasted: true,
   from: { name: "Brand Partnerships", address: "sponsorships@brandboost-media.xyz" },
-  replyTo: "brandboost.payments@gmail.com",
+  replyTo: "sample-sender-11@gmail.com",
   subject: "URGENT sponsorship payment",
   receivedAt: new Date().toISOString(),
   attachments: [],
@@ -82,7 +82,7 @@ describe("3. new signs on the URGENT sponsorship payment email", () => {
     const s = signs.find((x) => x.code === "reply-to-mismatch")!;
     expect(s.severity).toBe("medium");
     expect(s.title).toMatch(/^Sign: .*free-mail address \(gmail\.com\).*company-style/);
-    expect(s.evidence).toContain("brandboost.payments@gmail.com");
+    expect(s.evidence).toContain("sample-sender-11@gmail.com");
     expect(s.title).not.toMatch(/proof|proves|definitely/i);
   });
   it("flags the .xyz sender domain, at medium severity, worded as a sign", () => {
@@ -101,13 +101,13 @@ describe("3. new signs on the URGENT sponsorship payment email", () => {
     for (const tld of ["com", "co", "io", "app", "agency", "de", "uk"]) expect(codes({ ...URGENT, from: { name: "X", address: `a@brand.${tld}` }, replyTo: null })).not.toContain("risky-sender-tld");
   });
   it("a different non-free Reply-To is also a medium sign, but the same company or a mailing service is not", () => {
-    const base = { ...URGENT, from: { name: "X", address: "a@acme.com" } };
-    expect(detectSignals({ ...base, replyTo: "b@other-company.com" }, brands).signs.find((s) => s.code === "reply-to-mismatch")?.title).toMatch(/^Sign: replies would go to a different address/);
-    expect(codes({ ...base, replyTo: "deals@acme.com" })).not.toContain("reply-to-mismatch");
-    expect(codes({ ...base, replyTo: "deals@mail.acme.com" })).not.toContain("reply-to-mismatch"); // same company, subdomain
-    expect(codes({ ...base, from: { name: "X", address: "hello@mail4821.mcsv.net" }, replyTo: "partnerships@acme.com" })).not.toContain("reply-to-mismatch");
+    const base = { ...URGENT, from: { name: "X", address: "a@acme.example" } };
+    expect(detectSignals({ ...base, replyTo: "b@other-company.example" }, brands).signs.find((s) => s.code === "reply-to-mismatch")?.title).toMatch(/^Sign: replies would go to a different address/);
+    expect(codes({ ...base, replyTo: "deals@acme.example" })).not.toContain("reply-to-mismatch");
+    expect(codes({ ...base, replyTo: "deals@mail.acme.example" })).not.toContain("reply-to-mismatch"); // same company, subdomain
+    expect(codes({ ...base, from: { name: "X", address: "hello@mail4821.mcsv.net" }, replyTo: "partnerships@acme.example" })).not.toContain("reply-to-mismatch");
     // a free-mail sender replying to its own free-mail address is not a "company vs free mail" case
-    expect(codes({ ...base, from: { name: "X", address: "jo@gmail.com" }, replyTo: "jo@gmail.com" })).not.toContain("reply-to-mismatch");
+    expect(codes({ ...base, from: { name: "X", address: "sample-sender-12@gmail.com" }, replyTo: "sample-sender-12@gmail.com" })).not.toContain("reply-to-mismatch");
   });
 });
 
@@ -120,11 +120,11 @@ describe("4. real brand deals from normal company domains are not flagged by the
     });
   }
   it("the Glow Skincare style email from a company domain with no Reply-To is clean", () => {
-    const e: Email = { ...URGENT, from: { name: "Maya Collins", address: "maya@glowskincare.com" }, replyTo: null, subject: "Collab", body: "We would like one reel, $500 flat fee, posted by January 15, organic only." };
+    const e: Email = { ...URGENT, from: { name: "Maya Collins", address: "maya@glowskincare.example" }, replyTo: null, subject: "Collab", body: "We would like one reel, $500 flat fee, posted by January 15, organic only." };
     expect(codes(e)).toEqual([]);
   });
   it("a real brand whose Reply-To is its own partnerships mailbox is not flagged", () => {
-    const e: Email = { ...URGENT, from: { name: "Maya", address: "maya@glowskincare.com" }, replyTo: "partnerships@glowskincare.com", subject: "Collab", body: "One reel, $500." };
+    const e: Email = { ...URGENT, from: { name: "Maya", address: "maya@glowskincare.example" }, replyTo: "partnerships@glowskincare.example", subject: "Collab", body: "One reel, $500." };
     expect(codes(e)).toEqual([]);
   });
 });
